@@ -1,0 +1,92 @@
+# Sourced after GRPO_HOME and the run directory are known, before pool defaults.
+# Older checkpoints have no CASE_ENVIRONMENT field and replay the flat reader.
+case_knobs=""
+if [[ -n "${RUN_DIR:-}" ]]; then case_knobs="$RUN_DIR/launch_knobs.json"; fi
+if [[ ! -f "$case_knobs" && -n "${RESUME_FROM:-}" ]]; then
+  case_knobs="$(dirname "$(dirname "$RESUME_FROM")")/launch_knobs.json"
+  if [[ ! -f "$case_knobs" ]]; then
+    case_knobs="$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve().parents[1] / "launch_knobs.json")' "$RESUME_FROM")"
+  fi
+fi
+if [[ -f "$case_knobs" ]]; then
+  saved_settings="$(python3 - "$case_knobs" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as stream:
+    saved = json.load(stream)
+fields = (saved.get("CASE_ENVIRONMENT") or "legacy", saved.get("PATIENT_MODEL") or "gpt-4.1-mini",
+          str(saved.get("MAX_ITEMS_PER_ACTION") or "2"))
+sys.stdout.write("\t".join(fields))
+PY
+)" || return 1
+  IFS=$'\t' read -r saved_case_env saved_patient saved_cap <<< "$saved_settings"
+  if [[ -n "${CASE_ENVIRONMENT:-}" && "$CASE_ENVIRONMENT" != "$saved_case_env" ]]; then
+    echo "FATAL $case_knobs records CASE_ENVIRONMENT=$saved_case_env, requested $CASE_ENVIRONMENT" >&2
+    return 1
+  fi
+  CASE_ENVIRONMENT="$saved_case_env"
+  PATIENT_MODEL="${PATIENT_MODEL:-$saved_patient}"
+  MAX_ITEMS_PER_ACTION="${MAX_ITEMS_PER_ACTION:-$saved_cap}"
+elif [[ -z "${CASE_ENVIRONMENT:-}" ]]; then
+  if [[ "${INTEGRITY_CHECK:-0}" == 1 || -n "${RESUME_FROM:-}" ]]; then CASE_ENVIRONMENT=legacy; else CASE_ENVIRONMENT=testset_a4; fi
+fi
+export CASE_ENVIRONMENT
+export PATIENT_MODEL="${PATIENT_MODEL:-gpt-6-luna}" MAX_ITEMS_PER_ACTION="${MAX_ITEMS_PER_ACTION:-3}"
+case "$CASE_ENVIRONMENT" in
+  legacy) ;;
+  testset_a4|gigpo_v2_fixed|gigpo_v2_adaptive)
+    [[ "${INTEGRITY_CHECK:-0}" == 0 ]] || { echo "FATAL A4 requires INTEGRITY_CHECK=0" >&2; return 1; }
+    if [[ -f "$case_knobs" ]]; then
+      saved_a4_paths="$(python3 - "$case_knobs" <<'PY'
+import json, shlex, sys
+with open(sys.argv[1], encoding="utf-8") as stream:
+    saved = json.load(stream)
+for key in ("A4_SOURCE", "A4_DATA", "A4_HOME", "A4_CATALOG", "PROFILES", "IMAGES_DIR",
+            "PANEL_ASSETS", "PANEL_ASSETS_DIR", "PACK_MANIFEST", "REQUIRED_TEST_RUBRICS"):
+    if saved.get(key):
+        print('if [[ -z "${%s:-}" ]]; then export %s=%s; fi' % (key, key, shlex.quote(saved[key])))
+PY
+)" || return 1
+      eval "$saved_a4_paths"
+    fi
+    export PANEL_POLICY="${PANEL_POLICY:-crops_only}"
+    [[ "$PANEL_POLICY" == crops_only ]] || { echo "FATAL A4 serves the test-set crops_only image policy" >&2; return 1; }
+    export A4_SOURCE="${A4_SOURCE:-$GRPO_HOME/data/rl_reextracted_20261208}"
+    export A4_DATA="${A4_DATA:-$A4_SOURCE/a4_training}"
+    if [[ ! -f "$A4_DATA/manifest.json" ]]; then
+      python3 "$GRPO_HOME/tools/prepare_a4_training.py" --source "$A4_SOURCE" --out "$A4_DATA" || return 1
+    fi
+    export A4_HOME="${A4_HOME:-$A4_DATA/runtime}"
+    export PACK_MANIFEST="${PACK_MANIFEST:-$A4_DATA/manifest.json}"
+    export A4_CATALOG="${A4_CATALOG:-$A4_DATA/catalog.json}"
+    export PROFILES="${PROFILES:-$A4_DATA/profiles.jsonl}"
+    export POOL="${POOL:-$A4_DATA/train.jsonl}"
+    export VAL_POOL="${VAL_POOL:-$A4_DATA/val.jsonl}"
+    if [[ "${VAL_ONLY:-0}" != 1 ]]; then export VAL_POOL_B="${VAL_POOL_B:-$A4_DATA/val_extended.jsonl}"; fi
+    export IMAGES_DIR="${IMAGES_DIR:-$A4_SOURCE/media}"
+    export PANEL_ASSETS="${PANEL_ASSETS:-$A4_SOURCE/sources/panel_assets.parquet}"
+    export PANEL_ASSETS_DIR="${PANEL_ASSETS_DIR:-$A4_SOURCE/media}"
+    export REQUIRED_TEST_RUBRICS="${REQUIRED_TEST_RUBRICS:-$A4_DATA/key_evidence.jsonl}"
+    export KEY_EVIDENCE_VERSION="${KEY_EVIDENCE_VERSION:-6}"
+    [[ "$KEY_EVIDENCE_VERSION" == 6 ]] || { echo "FATAL A4 requires KEY_EVIDENCE_VERSION=6" >&2; return 1; }
+    if [[ "$CASE_ENVIRONMENT" == gigpo_v2_* ]]; then
+      v2_sha="$(python3 - "$GRPO_HOME/../GiGPO_v2/policy.py" "$case_knobs" <<'PY'
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import sys
+policy, stamp = map(Path, sys.argv[1:])
+digest = sha256(policy.read_text(encoding="utf-8").encode()).hexdigest()
+expected = os.environ.get("GIGPO_V2_POLICY_SHA")
+if stamp.is_file():
+    expected = json.loads(stamp.read_text(encoding="utf-8"))["GIGPO_V2_POLICY_SHA"]
+if expected and expected != digest:
+    sys.exit("GiGPO 2.0 prompt implementation differs from the recorded training contract")
+print(digest)
+PY
+)" || return 1
+      export GIGPO_V2_POLICY_SHA="$v2_sha"
+    fi
+    ;;
+  *) echo "FATAL Unknown CASE_ENVIRONMENT=$CASE_ENVIRONMENT" >&2; return 1 ;;
+esac

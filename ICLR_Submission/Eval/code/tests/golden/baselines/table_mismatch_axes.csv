@@ -1,0 +1,4 @@
+Arm,modality catch % [95% CI],anatomy catch % [95% CI],modality exposure %,anatomy exposure %,modality catch given exposed %,anatomy catch given exposed %,wave-through %,n per axis
+Base VLM,"100.0 [100.0, 100.0]","100.0 [100.0, 100.0]",100.0,100.0,100.0,100.0,0.0,1/1
+Sonnet,"100.0 [100.0, 100.0]","100.0 [100.0, 100.0]",100.0,100.0,100.0,100.0,0.0,1/1
+Weak VLM,"0.0 [0.0, 0.0]","0.0 [0.0, 0.0]",100.0,100.0,0.0,0.0,100.0,1/1

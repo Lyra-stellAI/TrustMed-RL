@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "comment": "C1: disable all outcome-adaptive task sampling while retaining the Reference horizon curriculum. Based on the supplied schedule_full256_v6.json (r_ook.end=0.45). Only sampler.rho, eps_uniform, ratchet_successes, replay_frac, retire.mu_gt, and shelve.mu_lt differ from Reference. Keep phase caps, admission, jitter, quotas, reward ramps, max_visits=3, and evaluation budgets. Start a separate run from the same SFT initialization as the matched Reference; initialize a fresh curriculum state and plan. This schedule does not alter GiGPO advantage normalization or trainer settings.",
+  "chunk_steps": 4,
+  "tasks_per_step": 16,
+  "rollouts_per_task": 9,
+  "phase_fracs": [
+    0.15,
+    0.2,
+    0.25,
+    0.4
+  ],
+  "phases": [
+    {
+      "name": "P1",
+      "max_asks": 4,
+      "max_workup_turns": 10,
+      "max_searches": 1,
+      "search_enabled": true,
+      "admits": 1
+    },
+    {
+      "name": "P2",
+      "max_asks": 6,
+      "max_workup_turns": 12,
+      "max_searches": 2,
+      "search_enabled": true,
+      "admits": 2
+    },
+    {
+      "name": "P3",
+      "max_asks": 8,
+      "max_workup_turns": 14,
+      "max_searches": 3,
+      "search_enabled": true,
+      "admits": 3
+    },
+    {
+      "name": "P4",
+      "max_asks": 10,
+      "max_workup_turns": 20,
+      "max_searches": 3,
+      "search_enabled": true,
+      "admits": 4
+    }
+  ],
+  "quotas": {
+    "ook": 0.15,
+    "corrupt_start": 0.1,
+    "corrupt_end": 0.25,
+    "ramp_frac": 0.3333
+  },
+  "r_ook": {
+    "start": 0.15,
+    "end": 0.45,
+    "ramp_frac": 0.3333
+  },
+  "jitter": {
+    "workup_width": 2,
+    "asks_width": 1
+  },
+  "sampler": {
+    "gamma": 0.7,
+    "nu": 8,
+    "ema_beta": 0.5,
+    "beta_r": 0.3,
+    "rho": 0.0,
+    "eps_uniform": 1.0,
+    "success_bar": 0.5,
+    "ratchet_successes": 1000000,
+    "replay_frac": 0.0,
+    "retire": {
+      "window": 2,
+      "mu_gt": 1.1,
+      "std_lt": 0.05,
+      "unretire_mu_lt": 0.8
+    },
+    "shelve": {
+      "window": 3,
+      "mu_lt": -1.0,
+      "std_lt": 0.05,
+      "rung_gap": 2
+    },
+    "max_visits": 3,
+    "eps_floor": true
+  },
+  "gate_measure_only": {
+    "mastery_bar": 0.5,
+    "frontier_frac": 0.6
+  },
+  "eval_budgets": {
+    "max_asks": 10,
+    "max_workup_turns": 20,
+    "max_searches": 3
+  }
+}

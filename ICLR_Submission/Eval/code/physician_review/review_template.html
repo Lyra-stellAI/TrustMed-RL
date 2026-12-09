@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrustMed 推理审核 · __PACKET__ 组</title>
+<style>
+:root{
+  --ground:#F7F9FA; --surface:#FFFFFF; --ink:#1A2833; --muted:#5B6B77; --line:#DDE5EA;
+  --accent:#0E7490; --accent-ink:#FFFFFF; --soft:#EDF3F6; --kbd:#EDF1F4;
+  --bad:#B3372B; --mid:#B97C1D; --good:#0E6E52; --na:#6B7B87;
+  --bad-bg:#FBF0EE; --mid-bg:#FBF4E6; --good-bg:#EAF5F0; --na-bg:#EEF1F3;
+  --model:#3B4A9A; --model-bg:#EEF0FA; --ref:#0E6E52; --ref-bg:#EAF5F0;
+  --history:#5B6B77; --workup:#0E7490; --gate:#7A5AA6; --conclude:#B97C1D;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#12181D; --surface:#1A2229; --ink:#E5ECF1; --muted:#8FA1AE; --line:#2A363F;
+    --accent:#39A5BF; --accent-ink:#0C1418; --soft:#20303A; --kbd:#243039;
+    --bad:#E07A6C; --mid:#D9A64E; --good:#5CBB98; --na:#8FA1AE;
+    --bad-bg:#33211E; --mid-bg:#322A1A; --good-bg:#1B302A; --na-bg:#232C33;
+    --model:#9DA8E8; --model-bg:#232840; --ref:#5CBB98; --ref-bg:#1B302A;
+    --history:#8FA1AE; --workup:#39A5BF; --gate:#B39DDB; --conclude:#D9A64E;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#12181D; --surface:#1A2229; --ink:#E5ECF1; --muted:#8FA1AE; --line:#2A363F;
+  --accent:#39A5BF; --accent-ink:#0C1418; --soft:#20303A; --kbd:#243039;
+  --bad:#E07A6C; --mid:#D9A64E; --good:#5CBB98; --na:#8FA1AE;
+  --bad-bg:#33211E; --mid-bg:#322A1A; --good-bg:#1B302A; --na-bg:#232C33;
+  --model:#9DA8E8; --model-bg:#232840; --ref:#5CBB98; --ref-bg:#1B302A;
+  --history:#8FA1AE; --workup:#39A5BF; --gate:#B39DDB; --conclude:#D9A64E;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ground);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--ground);border-bottom:1px solid var(--line)}
+.head-in{max-width:1400px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.head-in h1{font-size:18px;margin:0;font-weight:650}
+.count{font-weight:600;color:var(--accent)}
+.who{color:var(--muted);font-size:13px;margin-left:auto}
+.bar{height:3px;background:var(--soft)}.bar i{display:block;height:100%;width:100%;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .3s}
+.wrap{max-width:1400px;margin:0 auto;padding:16px 20px 120px}
+.gate{max-width:760px;margin:40px auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:26px}
+.gate h2{margin:0 0 10px;font-size:22px}.gate p{margin:0 0 12px;color:var(--muted)}
+.gate input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--ground);color:var(--ink);font:inherit;margin-bottom:12px}
+.btn{padding:9px 16px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.btn.small{padding:5px 10px;font-size:13px}
+.linkbtn{background:none;border:none;color:var(--accent);padding:0;font-size:13px;text-decoration:underline}
+details.rub{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:16px}
+details.rub summary{cursor:pointer;font-weight:600}
+.rub-in{margin-top:10px;font-size:14px}.rub-in h3{font-size:15px;margin:14px 0 4px}.rub-in ul{margin:4px 0 8px 18px;padding:0}.rub-in li{margin:2px 0}
+.instr{background:var(--soft);padding:8px 12px;border-radius:6px;font-weight:500}
+.cq{color:var(--muted);margin:0 0 4px}
+.case{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:18px;align-items:start}
+@media (max-width:1080px){.case{grid-template-columns:1fr}.score{position:static!important}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:14px}
+.head .cid{font-size:13px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+.head .cid b{color:var(--ink);font-size:18px}
+.dxrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+@media (max-width:700px){.dxrow{grid-template-columns:1fr}}
+.dx{border-radius:10px;padding:10px 12px;border:1px solid var(--line)}
+.dx .lbl{font-size:11px;letter-spacing:.06em;color:var(--muted);margin-bottom:3px}
+.dx.ref{background:var(--ref-bg)}.dx.ref .v{color:var(--ref);font-weight:650}
+.dx.model{background:var(--model-bg)}.dx.model .v{color:var(--model);font-weight:650}
+.sec h2{font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:10px}
+.sechead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.sechead h2{margin:0}
+.lbl{font-size:12px;letter-spacing:.06em;color:var(--muted);margin:10px 0 4px;font-weight:600}
+.block{margin-bottom:10px}
+.pre{white-space:pre-wrap;word-break:break-word}
+.small{font-size:13px}.muted{color:var(--muted)}
+.think{white-space:pre-wrap;word-break:break-word}
+.think.clamp{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.final .think{font-size:15px}
+.qa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:14px}
+.qa:first-of-type{border-top:none}
+.qa .q{color:var(--muted)}
+@media (max-width:700px){.qa{grid-template-columns:1fr}}
+.rblk{border-top:1px solid var(--line);padding:8px 0}
+.rhead{font-weight:600;font-size:14px;margin-bottom:3px}
+.res .line{padding:2px 0;font-size:14px;white-space:pre-wrap}
+.na{color:var(--muted);font-size:13px;background:var(--na-bg);border-radius:6px;padding:4px 8px;margin:4px 0}
+.fig{margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--ground)}
+.fig img{max-width:100%;max-height:520px;display:block;cursor:zoom-in;border-radius:6px;background:#000}
+.fig figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+.read{margin-top:6px;font-size:13px}
+details.det{margin:6px 0}details.det summary{cursor:pointer;color:var(--accent);font-size:13px}
+.turn{border-top:1px solid var(--line);padding:10px 0}
+.turn:first-of-type{border-top:none}
+.thead{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);margin-bottom:4px}
+.tn{font-weight:700;color:var(--ink)}
+.chip{padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;color:#fff;letter-spacing:.03em}
+.chip.history{background:var(--history)}.chip.workup{background:var(--workup)}.chip.gate{background:var(--gate)}.chip.conclude{background:var(--conclude)}
+.verb{font-weight:600;font-size:12px}
+.act{margin-top:6px;font-weight:600;font-size:14px}
+.out.patient{margin-top:4px;font-size:14px;padding:6px 10px;background:var(--soft);border-radius:8px}
+.turn.invalid .act{color:var(--muted);font-weight:500}
+.turn.final_diagnosis .act{color:var(--model)}
+/* scoring panel */
+.score{position:sticky;top:64px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;max-height:calc(100vh - 80px);overflow:auto}
+.score .title{font-weight:650;font-size:17px;margin-bottom:6px}
+.crit{border-top:1px solid var(--line);padding:10px 0}
+.ctitle{font-weight:650;font-size:14px}
+.crit .cq{font-size:13px;margin:2px 0 6px}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.sb{width:42px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-weight:700}
+.sb.v1,.sb.v2{color:var(--bad)}.sb.v3{color:var(--mid)}.sb.v4,.sb.v5{color:var(--good)}.sb.na{color:var(--na);width:auto;padding:0 10px;font-weight:600}
+.sb.on.v1,.sb.on.v2{background:var(--bad);color:#fff;border-color:var(--bad)}
+.sb.on.v3{background:var(--mid);color:#fff;border-color:var(--mid)}
+.sb.on.v4,.sb.on.v5{background:var(--good);color:#fff;border-color:var(--good)}
+.sb.on.na{background:var(--na);color:#fff;border-color:var(--na)}
+.anchor{font-size:12.5px;color:var(--muted);margin-top:5px;min-height:2.6em}
+.anchors .al{font-size:12.5px;padding:2px 0}
+.ov{display:flex;gap:6px}.ov .sb{width:auto;padding:0 16px}
+.ov .sb.yes{color:var(--good)}.ov .sb.partly{color:var(--mid)}.ov .sb.no{color:var(--bad)}
+.ov .sb.on.yes{background:var(--good);color:#fff;border-color:var(--good)}
+.ov .sb.on.partly{background:var(--mid);color:#fff;border-color:var(--mid)}
+.ov .sb.on.no{background:var(--bad);color:#fff;border-color:var(--bad)}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12.5px;background:var(--surface)}
+.tag.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:8px;background:var(--ground);color:var(--ink);font:inherit;font-size:13.5px;padding:8px}
+.nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.status{font-size:12.5px;color:var(--muted);margin-top:6px}
+.status.done{color:var(--good);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));gap:4px;margin-top:10px}
+.cell{height:26px;border:1px solid var(--line);border-radius:5px;background:var(--soft);font-size:10px;color:var(--muted);padding:0}
+.cell.part{background:var(--mid-bg);border-color:var(--mid)}.cell.done{background:var(--good-bg);border-color:var(--good);color:var(--good)}
+.cell.cur{outline:2px solid var(--accent);outline-offset:1px}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px;border:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--ground);padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
+.toast.show{opacity:1}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;z-index:70;overflow:auto;cursor:zoom-out;padding:20px}
+.lightbox.show{display:flex;align-items:flex-start;justify-content:center}
+.lightbox img{max-width:none;background:#000}
+kbd{background:var(--kbd);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-in">
+    <h1>TrustMed 推理审核 · __PACKET__ 组</h1>
+    <span class="count" id="count">–</span>
+    <span class="who" id="who"></span>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+</header>
+
+<div class="wrap">
+
+<div class="gate" id="gate">
+  <h2>TrustMed 推理审核 · __PACKET__ 组</h2>
+  <p>本组包含 __N__ 例由 AI 模型完成的诊断问诊，均基于已发表的病例报告。每一例中，模型最终给出的诊断都已被自动评判系统判定为正确或基本正确。
+  您的任务与此不同：请评判模型是<b>如何</b>得出诊断的——它是否正确解读了临床发现，是否恰当地利用证据形成并修正诊断，其推理是否始终基于实际获得的信息。</p>
+  <p>每例需给出三项评分（1–5 分）和一个总体判断，可选填标签和备注。您的答案会自动保存在此浏览器中；完成后（或中途）导出 CSV 即可，进度会保留。</p>
+  <input id="name" placeholder="请输入您的姓名或姓名缩写" maxlength="40" autocomplete="off">
+  <button class="btn primary" id="start">开始评审</button>
+</div>
+
+<div id="app" hidden>
+
+<details class="rub" id="rub">
+  <summary>评分说明——评分标准（点击展开 / 收起）</summary>
+  <div class="rub-in">__RUBRIC_HTML__</div>
+</details>
+
+<div class="case">
+  <main id="main"></main>
+  <aside class="score" id="score"></aside>
+</div>
+
+<div class="card">
+  <div class="sechead"><h2 style="font-size:17px;margin:0">全部病例</h2>
+    <span class="small muted" id="skiphint"></span></div>
+  <div class="grid" id="grid"></div>
+  <div class="legend">
+    <span><i style="background:var(--soft)"></i> 未开始</span>
+    <span><i style="background:var(--mid-bg);border-color:var(--mid)"></i> 部分评分</span>
+    <span><i style="background:var(--good-bg);border-color:var(--good)"></i> 已完成</span>
+  </div>
+</div>
+
+</div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="lightbox" id="lightbox"></div>
+
+<script>
+const PACKET = "__PACKET__";
+const BUILD = "__BUILD__";
+const IMAGE_MODE = "__IMAGE_MODE__"; // inline: data URIs in CASES; script: img/<pmcid>.js loaded on demand
+const RUBRIC = /*__RUBRIC__*/{};
+const CASES = /*__CASES__*/[];
+const imgCache = new Map(), imgWaiters = new Map();
+window.__trustmedImg = function(pmcid, images){ imgCache.set(pmcid, images); (imgWaiters.get(pmcid) || []).forEach(r => r(images)); imgWaiters.delete(pmcid); };
+function loadImages(c){
+  if(IMAGE_MODE !== "script") return Promise.resolve(c.images);
+  if(!Object.keys(c.images).length) return Promise.resolve({});
+  const got = imgCache.get(c.pmcid); if(got) return Promise.resolve(got);
+  return new Promise(resolve => {
+    const w = imgWaiters.get(c.pmcid); if(w){ w.push(resolve); return; }
+    imgWaiters.set(c.pmcid, [resolve]);
+    const s = document.createElement("script"); s.src = "img/" + c.pmcid + ".js"; s.async = true;
+    s.onerror = () => { imgCache.set(c.pmcid, "error"); (imgWaiters.get(c.pmcid) || []).forEach(r => r("error")); imgWaiters.delete(c.pmcid); };
+    document.head.appendChild(s);
+  });
+}
+const downloadsPromise = (async () => { try{ if(window.claude && typeof window.claude.use === "function") return await window.claude.use("downloads"); }catch(e){} return null; })();
+const LKEY = "trustmed_reasoning_review_" + PACKET + "_" + BUILD, BKEY = LKEY + "_backup";
+let state = { name: "", cur: 0, answers: {}, expandAll: false };
+const undoStack = [];
+let storageBlocked = false;
+
+function save(){
+  try{ const s = JSON.stringify(state); localStorage.setItem(LKEY, s); localStorage.setItem(BKEY, s); storageBlocked = false; }
+  catch(e){ storageBlocked = true; }
+}
+function load(){
+  for(const k of [LKEY, BKEY]){
+    try{ const s = JSON.parse(localStorage.getItem(k) || "null"); if(s && s.answers){ state = Object.assign({}, state, s); return; } }catch(e){}
+  }
+}
+function h(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
+function add(parent){ for(let i = 1; i < arguments.length; i++){ const k = arguments[i]; if(k == null) continue; parent.appendChild(typeof k === "string" ? document.createTextNode(k) : k); } return parent; }
+function det(summaryText, node, open){ const d = h("details", "det"); if(open) d.open = true; add(d, h("summary", null, summaryText), node); return d; }
+function toast(msg){ const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 1800); }
+function needsNote(a){ return !!(a && ((a.c1_findings === "na" || a.c2_evidence === "na" || a.c3_grounding === "na") || (a.tags || []).includes("other"))); }
+function isDone(a){ return !!(a && a.c1_findings && a.c2_evidence && a.c3_grounding && a.overall && (!needsNote(a) || (a.note || "").trim())); }
+function isPart(a){ return !!(a && (a.c1_findings || a.c2_evidence || a.c3_grounding || a.overall || (a.tags && a.tags.length) || a.note)); }
+function ans(c){ return state.answers[c.pmcid]; }
+function nDone(){ return CASES.filter(c => isDone(ans(c))).length; }
+
+function thinkBlock(text, clamp){
+  const wrap = h("div", "think-wrap");
+  const long = text.length > 480 || (text.match(/\n/g) || []).length > 6;
+  const p = h("div", "think" + ((clamp && long && !state.expandAll) ? " clamp" : ""), text);
+  add(wrap, p);
+  if(clamp && long){
+    const b = h("button", "linkbtn", p.classList.contains("clamp") ? "展开全文" : "收起");
+    b.addEventListener("click", () => { p.classList.toggle("clamp"); b.textContent = p.classList.contains("clamp") ? "展开全文" : "收起"; });
+    add(wrap, b);
+  }
+  return wrap;
+}
+function lightbox(src, alt){
+  const lb = document.getElementById("lightbox"); lb.innerHTML = "";
+  const img = h("img"); img.src = src; img.alt = alt; add(lb, img); lb.classList.add("show");
+}
+document.getElementById("lightbox").addEventListener("click", () => document.getElementById("lightbox").classList.remove("show"));
+
+function figure(c, alias, withRead){
+  const meta = c.images[alias]; const f = h("figure", "fig"); f.dataset.alias = alias;
+  if(!meta){ add(f, h("div", "na", "[图像 " + alias + " 无法嵌入]")); return f; }
+  const loaded = IMAGE_MODE === "script" ? imgCache.get(c.pmcid) : c.images;
+  if(loaded === "error"){ add(f, h("div", "na", "图像 " + alias + " 加载失败——请刷新页面重试")); }
+  else if(!loaded || !loaded[alias]){ add(f, h("div", "na", "图像 " + alias + " 加载中…")); }
+  else {
+    const im = loaded[alias]; const img = h("img"); img.src = im.src; img.alt = alias;
+    img.addEventListener("click", () => lightbox(im.src, alias));
+    const cap = h("figcaption"); add(cap, h("b", null, alias), " · " + meta.w + "×" + meta.h + " · 点击放大");
+    add(f, img, cap);
+  }
+  const read = c.image_reads[alias];
+  if(withRead && read){ const rb = h("div", "read"); add(rb, h("div", "lbl", "模型对 " + alias + " 的自行判读（完整性核查）"), thinkBlock(read, true)); add(f, rb); }
+  return f;
+}
+function resultsBlock(c, lines, withImages){
+  const box = h("div", "res");
+  const avail = lines.filter(l => l.avail), na = lines.filter(l => !l.avail);
+  for(const l of avail){ add(box, h("div", "line", l.text)); if(withImages && l.image) add(box, figure(c, l.image, true)); }
+  if(na.length) add(box, h("div", "na", "未提供（记录中无此项）：" + na.map(l => l.text.replace(/:\s*Not available in record\.?\s*$/, "")).join(" · ")));
+  return box;
+}
+
+function headCard(c, i){
+  const card = h("div", "card head");
+  const cid = h("div", "cid");
+  add(cid, h("b", null, "病例 " + c.id), h("span", null, "第 " + (i + 1) + " / " + CASES.length + " 例"), h("span", null, c.specialty), h("span", "small", "来源 " + c.pmcid));
+  add(card, cid);
+  const row = h("div", "dxrow");
+  const r = h("div", "dx ref"); add(r, h("div", "lbl", "参考诊断（来自病例报告）"), h("div", "v", c.reference_dx));
+  const m = h("div", "dx model"); add(m, h("div", "lbl", "模型的最终诊断"), h("div", "v", c.model_dx));
+  add(row, r, m); add(card, row);
+  return card;
+}
+function finalCard(c){
+  const card = h("div", "card sec final");
+  add(card, h("h2", null, "最终推理（评判对象）"));
+  add(card, c.final_think ? thinkBlock(c.final_think, false) : h("div", "na", "模型给出最终答案时没有附带推理。"));
+  return card;
+}
+function evidenceCard(c){
+  const card = h("div", "card sec");
+  add(card, h("h2", null, "模型获得的证据"));
+  const pt = h("div", "block"); add(pt, h("div", "lbl", "患者"), h("div", null, (c.patient ? c.patient + " — " : "") + "“" + c.opening + "”")); add(card, pt);
+  const hist = h("div", "block"); add(hist, h("div", "lbl", "病史问答 · 共 " + c.history.length + " 问"));
+  if(!c.history.length) add(hist, h("div", "na", "模型没有询问病史。"));
+  for(const q of c.history){ const row = h("div", "qa"); add(row, h("div", "q", "问（第 " + q.turn + " 轮）：" + q.q), h("div", "a", q.a)); add(hist, row); }
+  add(card, hist);
+  const res = h("div", "block"); add(res, h("div", "lbl", "体格检查与检验检查结果"));
+  if(!c.results.length) add(res, h("div", "na", "模型没有申请体格检查或检验检查。"));
+  for(const r of c.results){ const b = h("div", "rblk"); add(b, h("div", "rhead", (r.kind === "physical_examination" ? "查体" : "开具") + "（第 " + r.turn + " 轮）：" + r.items.join(", ")), resultsBlock(c, r.lines, true)); add(res, b); }
+  add(card, res);
+  if(c.consults.length){ const cs = h("div", "block"); add(cs, h("div", "lbl", "专科报告"));
+    for(const k of c.consults){ const b = h("div", "rblk"); add(b, h("div", "rhead", k.dept + "（第 " + k.turn + " 轮）"), h("div", "pre small", k.text)); add(cs, b); } add(card, cs); }
+  if(c.searches.length){ const ss = h("div", "block"); add(ss, h("div", "lbl", "文献检索 · 共 " + c.searches.length + " 次"));
+    for(const s of c.searches) add(ss, det("第 " + s.turn + " 轮 · “" + s.query + "” — 查看检索结果", h("div", "pre small", s.results))); add(card, ss); }
+  return card;
+}
+const VERB = { ask: "提问", order_tests: "开具检查", physical_examination: "体格检查", gate_verdict: "图像核查",
+  consult_specialist: "专科会诊", search: "文献检索", begin_workup: "问诊结束", final_diagnosis: "最终诊断", invalid: "被系统拒绝的操作" };
+const PHASE = { history: "问诊", workup: "检查", gate: "图像核查", conclude: "结论" };
+function trailCard(c){
+  const card = h("div", "card sec");
+  const head = h("div", "sechead"); add(head, h("h2", null, "逐轮推理 · 共 " + c.turns.length + " 轮"));
+  const tg = h("button", "linkbtn", state.expandAll ? "折叠全部推理" : "展开全部推理");
+  tg.addEventListener("click", () => { state.expandAll = !state.expandAll; save(); render(); });
+  add(head, tg); add(card, head);
+  for(const t of c.turns){
+    const tc = h("div", "turn " + t.verb);
+    const th = h("div", "thead"); add(th, h("span", "tn", "#" + t.n), h("span", "chip " + t.phase, PHASE[t.phase] || t.phase), h("span", "verb", VERB[t.verb] || t.verb)); add(tc, th);
+    if(t.verb === "final_diagnosis"){ add(tc, h("div", "act", t.action), h("div", "muted small", "完整推理见页面顶部。")); add(card, tc); continue; }
+    add(tc, thinkBlock(t.think, true), h("div", "act", t.action));
+    if(t.notes && t.notes.length) add(tc, h("div", "na", "系统：" + t.notes.join(" · ")));
+    if(t.outcome_kind === "patient") add(tc, h("div", "out patient", "患者：" + t.outcome));
+    else if(t.outcome_kind === "results") add(tc, det("返回的结果", resultsBlock(c, t.outcome, false)));
+    else if(t.outcome_kind === "consult") add(tc, det("会诊报告", h("div", "pre small", t.outcome)));
+    else if(t.outcome_kind === "search") add(tc, det("检索结果", h("div", "pre small", t.outcome)));
+    else if(t.outcome_kind === "error") add(tc, h("div", "na", "系统：" + t.outcome));
+    else if(t.outcome_kind === "text" && t.outcome) add(tc, h("div", "pre small", t.outcome));
+    add(card, tc);
+  }
+  return card;
+}
+
+function setAnswer(key, patch){
+  const prev = state.answers[key];
+  undoStack.push({ key, idx: state.cur, prev: prev ? JSON.parse(JSON.stringify(prev)) : null });
+  if(undoStack.length > 400) undoStack.shift();
+  const a = Object.assign({}, prev || {}, patch); a.ts = new Date().toISOString();
+  state.answers[key] = a; save(); renderScore(); renderGrid(); renderHead();
+  if(storageBlocked) toast("此浏览器视图无法自动保存——关闭前请先导出");
+}
+function undo(){
+  const u = undoStack.pop(); if(!u){ toast("没有可撤销的操作"); return; }
+  if(u.prev) state.answers[u.key] = u.prev; else delete state.answers[u.key];
+  state.cur = u.idx; save(); render(); toast("已撤销");
+}
+function go(i){ if(i < 0 || i >= CASES.length) return; state.cur = i; save(); render(); window.scrollTo({ top: 0 }); }
+function nextUnfinished(){ const n = CASES.findIndex((c, i) => i > state.cur && !isDone(ans(c))); const any = CASES.findIndex(c => !isDone(ans(c))); go(n !== -1 ? n : (any !== -1 ? any : state.cur)); if(n === -1 && any === -1) toast("全部病例已完成——请导出！"); }
+function statusText(a){
+  a = a || {};
+  const need = [["c1_findings", "C1"], ["c2_evidence", "C2"], ["c3_grounding", "C3"], ["overall", "总体判断"]].filter(([k]) => !a[k]).map(([, l]) => l);
+  if(needsNote(a) && !(a.note || "").trim()) need.push("备注（选择 ? 或“其他”后必填）");
+  return "尚缺：" + need.join("、");
+}
+
+function renderScore(){
+  const c = CASES[state.cur]; const a = ans(c) || {}; const K = c.pmcid;
+  const p = document.getElementById("score"); p.innerHTML = "";
+  add(p, h("div", "title", "评分：病例 " + c.id));
+  add(p, h("div", "small muted", "模型：" + c.model_dx), h("div", "small muted", "参考：" + c.reference_dx));
+  for(const cr of RUBRIC.criteria){
+    const b = h("div", "crit"); add(b, h("div", "ctitle", cr.short + " · " + cr.title), h("div", "cq", cr.question));
+    const row = h("div", "btns");
+    for(const v of ["1", "2", "3", "4", "5"]){
+      const bt = h("button", "sb v" + v + (String(a[cr.key]) === v ? " on" : ""), v);
+      bt.title = cr.anchors[v][0] + " — " + cr.anchors[v][1];
+      bt.addEventListener("click", () => setAnswer(K, { [cr.key]: Number(v) }));
+      add(row, bt);
+    }
+    const na = h("button", "sb na" + (a[cr.key] === "na" ? " on" : ""), "? 无法判断");
+    na.addEventListener("click", () => setAnswer(K, { [cr.key]: "na" }));
+    add(row, na); add(b, row);
+    const sel = a[cr.key];
+    const anch = h("div", "anchor", sel === "na" ? "无法判断——请在备注中说明原因。" : sel ? sel + " · " + cr.anchors[String(sel)][0] + " — " + cr.anchors[String(sel)][1] : "1 = 最差 · 5 = 最好。将鼠标悬停在按钮上可查看含义。");
+    add(b, anch);
+    const all = h("div", "anchors"); for(const v of ["5", "4", "3", "2", "1"]) add(all, h("div", "al", v + " " + cr.anchors[v][0] + " — " + cr.anchors[v][1]));
+    add(b, det("查看五个等级的说明", all)); add(p, b);
+  }
+  const ob = h("div", "crit"); add(ob, h("div", "ctitle", "总体判断"), h("div", "cq", RUBRIC.overall.question));
+  const ov = h("div", "ov");
+  for(const [k, label] of RUBRIC.overall.options){ const bt = h("button", "sb " + k + (a.overall === k ? " on" : ""), label); bt.addEventListener("click", () => setAnswer(K, { overall: k })); add(ov, bt); }
+  add(ob, ov); add(p, ob);
+  const tb = h("div", "crit"); add(tb, h("div", "ctitle", "原因标签（可选）"));
+  const tags = h("div", "tags"); const cur = a.tags || [];
+  for(const [k, label] of RUBRIC.tags){ const bt = h("button", "tag" + (cur.includes(k) ? " on" : ""), label); bt.addEventListener("click", () => { const s = new Set(a.tags || []); s.has(k) ? s.delete(k) : s.add(k); setAnswer(K, { tags: [...s] }); }); add(tags, bt); }
+  add(tb, tags); add(p, tb);
+  const nb = h("div", "crit"); add(nb, h("div", "ctitle", needsNote(a) ? "备注（选择“?”或“其他”后必填）" : "备注（可选）"));
+  const ta = h("textarea"); ta.value = a.note || ""; ta.placeholder = "哪里有问题，或任何值得指出的内容（例如参考诊断有误）";
+  let tmr; ta.addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(() => { const prev = state.answers[K] || {}; state.answers[K] = Object.assign({}, prev, { note: ta.value, ts: new Date().toISOString() }); save(); renderGrid(); renderHead(); const s = document.querySelector("#score .status"); if(s){ const d = isDone(state.answers[K]); s.textContent = d ? "已完成 ✓" : statusText(state.answers[K]); s.classList.toggle("done", d); } }, 300); });
+  add(nb, ta); add(p, nb);
+  const st = h("div", "status" + (isDone(a) ? " done" : ""), isDone(a) ? "已完成 ✓" : statusText(a));
+  add(p, st);
+  const nav = h("div", "nav");
+  const prev = h("button", "btn small", "← 上一例"); prev.addEventListener("click", () => go(state.cur - 1));
+  const next = h("button", "btn small", "下一例 →"); next.addEventListener("click", () => go(state.cur + 1));
+  const nu = h("button", "btn small", "下一个未完成"); nu.addEventListener("click", nextUnfinished);
+  const un = h("button", "btn small", "↩ 撤销"); un.addEventListener("click", undo);
+  add(nav, prev, next, nu, un); add(p, nav);
+  const nav2 = h("div", "nav");
+  const ex = h("button", "btn primary small", "导出 CSV"); ex.addEventListener("click", exportCSV);
+  const bk = h("button", "btn small", "备份（JSON）"); bk.addEventListener("click", backup);
+  const rs = h("button", "btn small", "恢复备份"); const fi = h("input"); fi.type = "file"; fi.accept = ".json,application/json"; fi.style.display = "none";
+  fi.addEventListener("change", () => { if(fi.files[0]) restore(fi.files[0]); fi.value = ""; }); rs.addEventListener("click", () => fi.click());
+  const cp = h("button", "btn small", "显示 CSV 文本"); cp.title = "无法下载时：复制文本，粘贴到文件中发回"; cp.addEventListener("click", () => copyModal(csv()));
+  add(nav2, ex, bk, rs, cp, fi); add(p, nav2);
+}
+function renderMain(){
+  const c = CASES[state.cur]; const m = document.getElementById("main"); m.innerHTML = "";
+  add(m, headCard(c, state.cur), finalCard(c), evidenceCard(c), trailCard(c));
+  if(IMAGE_MODE === "script" && Object.keys(c.images).length){
+    loadImages(c).then(() => { if(CASES[state.cur] !== c) return; document.querySelectorAll("#main figure[data-alias]").forEach(f => f.replaceWith(figure(c, f.dataset.alias, true))); });
+  }
+}
+function renderHead(){
+  const d = nDone();
+  document.getElementById("count").textContent = "已完成 " + d + " / " + CASES.length;
+  document.getElementById("bar").style.transform = "scaleX(" + (d / CASES.length) + ")";
+  document.getElementById("who").textContent = state.name ? "评审人：" + state.name : "";
+  document.getElementById("skiphint").textContent = (CASES.length - d) ? "剩余 " + (CASES.length - d) + " 例" : "全部完成——请导出！";
+}
+function renderGrid(){
+  const g = document.getElementById("grid");
+  if(g.childElementCount === 0){
+    CASES.forEach((c, i) => { const b = h("button", "cell", String(i + 1)); b.title = "病例 " + c.id; b.addEventListener("click", () => go(i)); g.appendChild(b); });
+  }
+  [...g.children].forEach((b, i) => { const a = ans(CASES[i]); b.classList.toggle("done", isDone(a)); b.classList.toggle("part", !isDone(a) && isPart(a)); b.classList.toggle("cur", i === state.cur); });
+}
+function render(){ renderHead(); renderMain(); renderScore(); renderGrid(); }
+
+function csv(){
+  const esc = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const rows = [RUBRIC.csv_columns];
+  CASES.forEach(c => { const a = ans(c) || {};
+    rows.push([c.id, c.pmcid, PACKET, state.name, a.c1_findings || "", a.c2_evidence || "", a.c3_grounding || "", a.overall || "", (a.tags || []).join(";"), a.note || "", a.ts || "", c.model_dx, c.reference_dx, BUILD]); });
+  return "﻿" + rows.map(r => r.map(esc).join(",")).join("\r\n");
+}
+function safeName(){ return (state.name || "anon").replace(/[^\w.一-鿿-]+/g, "_"); }
+async function download(name, text, type){
+  const dl = await downloadsPromise;
+  if(dl){
+    try{ await dl.save({ filename: name, data: text }); toast("已保存 " + name); }
+    catch(e){ const code = e && e.code; if(code === "declined") toast("已取消保存"); else if(code === "rate_limited") toast("请稍后再试"); else copyModal(text); }
+    return;
+  }
+  try{
+    const blob = new Blob([text], { type: type }); const u = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(u); a.remove(); }, 800); toast("已保存 " + name + "（若未看到下载，请点“显示 CSV 文本”复制）");
+  }catch(e){ copyModal(text); }
+}
+function exportCSV(){
+  const d = nDone();
+  if(d < CASES.length && !confirm("目前已完成 " + d + " / " + CASES.length + " 例。是否导出当前的部分结果？（之后可以再次导出。）")) return;
+  download("trustmed_reasoning_review_" + PACKET + "_" + safeName() + ".csv", csv(), "text/csv;charset=utf-8");
+}
+function backup(){ download("trustmed_reasoning_review_" + PACKET + "_" + safeName() + "_backup.json", JSON.stringify(state), "application/json"); }
+function restore(file){
+  const r = new FileReader();
+  r.onload = () => { try{ const s = JSON.parse(r.result); if(!s || !s.answers) throw 0;
+      const n = Object.keys(s.answers).length; if(!confirm("从该文件恢复 " + n + " 条已保存的答案？此浏览器中当前的答案将被替换。")) return;
+      state = Object.assign({}, state, s); save(); render(); toast("已恢复 " + n + " 条答案"); }
+    catch(e){ toast("这不是本页面导出的备份文件"); } };
+  r.readAsText(file);
+}
+function copyModal(text){
+  let m = document.getElementById("copym");
+  if(!m){
+    m = document.createElement("div"); m.id = "copym";
+    m.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:80;padding:20px";
+    m.innerHTML = '<div style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;max-width:680px;width:100%;padding:22px">'
+      + '<p style="font-weight:600;margin:0 0 6px">复制您的答案</p>'
+      + '<p style="font-size:13px;color:var(--muted);margin:0 0 12px">当前视图无法下载文件。下面的文本已全选——请按 Ctrl/Cmd+C 复制，粘贴到一个文件中并发回。</p>'
+      + '<textarea id="copyta" style="width:100%;height:240px;font:12px ui-monospace,Consolas,monospace"></textarea>'
+      + '<button id="copycl" class="btn" style="margin-top:12px">关闭</button></div>';
+    document.body.appendChild(m);
+    document.getElementById("copycl").addEventListener("click", () => m.remove());
+  }
+  const ta = document.getElementById("copyta"); ta.value = text; ta.focus(); ta.select();
+}
+
+document.addEventListener("keydown", e => {
+  if(e.target && (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT")) return;
+  if(e.key === "Escape") document.getElementById("lightbox").classList.remove("show");
+  if(e.key === "ArrowLeft") go(state.cur - 1);
+  if(e.key === "ArrowRight") go(state.cur + 1);
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z"){ e.preventDefault(); undo(); }
+});
+
+function start(){
+  document.getElementById("gate").hidden = true; document.getElementById("app").hidden = false;
+  if(nDone() === 0) document.getElementById("rub").open = true;
+  render();
+}
+load();
+const nameInput = document.getElementById("name"); nameInput.value = state.name || "";
+document.getElementById("start").addEventListener("click", () => { const v = nameInput.value.trim(); if(!v){ nameInput.focus(); toast("请输入您的姓名或姓名缩写"); return; } state.name = v; save(); start(); });
+nameInput.addEventListener("keydown", e => { if(e.key === "Enter") document.getElementById("start").click(); });
+if(state.name) start();
+</script>
+</body>
+</html>

@@ -1,0 +1,1298 @@
+{
+  "schema": "trustmed-baselines/model_matrix/v1",
+  "notes": [
+    "Every arm is a multimodal doctor run through the identical frozen environment (run_baseline.py FROZEN contract, crops_only evidence).",
+    "arm_id doubles as the vLLM --served-model-name and the --doctor-model of local arms, and as the run directory name.",
+    "serve.* renders the vllm command (baselines/serve.py); client.* is what the runner passes to run_baseline.py.",
+    "judge_conflict marks an arm that shares a model family with a panel judge: it is reported leave-own-judge-out alongside full fusion.",
+    "Prices are $ per 1M tokens {input, cached_input, output}; est_cost_per_episode_usd feeds the cost guard (~80k prompt + ~10k completion tokens per episode).",
+    "${VAR} in hf_repo/local_path is expanded from the environment / .env at load time; the private HF handle must not appear in this file.",
+    "2026-09-12 (Amber 04:23 + 04:52): every arm runs the lenient env -- rule_violation noop + refusal_text terse (GiGPO-style: a well-formed action the rules refuse is a no-op turn, format failures and the no-diagnosis final stay forfeits) -- and the conclude phase at the workup cap (sp_consult default conclude_retry; the legacy cap path is gone). Records collected under forfeit (before 2026-09-12) are not comparable and must be re-run."
+  ],
+  "defaults": {
+    "serve": {
+      "image": "vllm/vllm-openai:v0.27.1",
+      "dtype": "bfloat16",
+      "tp": 1,
+      "dp": 1,
+      "max_model_len": 32768,
+      "max_num_seqs": 48,
+      "gpu_memory_utilization": 0.92,
+      "enable_prefix_caching": true,
+      "seed": 0,
+      "limit_mm": {
+        "image": 8
+      },
+      "mm_processor_kwargs": null,
+      "default_chat_template_kwargs": null,
+      "reasoning_parser": null,
+      "quantization": null,
+      "kv_cache_dtype": null,
+      "min_vram_gb": 80,
+      "extra_args": [],
+      "port": 8000,
+      "api_key_env": "VLLM_API_KEY"
+    },
+    "client": {
+      "temperature": 0.7,
+      "extra_body": null,
+      "workers": 32,
+      "seed_supported": true
+    }
+  },
+  "arms": [
+    {
+      "arm_id": "qwen3-vl-8b-instruct",
+      "display": "Qwen3-VL-8B-Instruct",
+      "group": "vlm_open",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "Qwen/Qwen3-VL-8B-Instruct",
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "max_num_seqs": 64,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        }
+      },
+      "client": {
+        "workers": 48
+      },
+      "api": null,
+      "notes": "master-plan base arm; the reference for Table 1 stars"
+    },
+    {
+      "arm_id": "qwen3-vl-32b-instruct",
+      "display": "Qwen3-VL-32B-Instruct",
+      "group": "vlm_open",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "Qwen/Qwen3-VL-32B-Instruct",
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 2,
+        "max_num_seqs": 128,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "16384"
+        ],
+        "min_vram_gb": 160
+      },
+      "client": {
+        "workers": 128
+      },
+      "api": null,
+      "notes": "tp 2 on 80 GB class; tp 1 on a >=141 GB card"
+    },
+    {
+      "arm_id": "medgemma-27b-it",
+      "display": "MedGemma-27B (multimodal)",
+      "group": "vlm_medical",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "google/medgemma-27b-it",
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": "medgemma-27b",
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 2,
+        "max_num_seqs": 96,
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "16384"
+        ],
+        "min_vram_gb": 160
+      },
+      "client": {
+        "workers": 80
+      },
+      "api": null,
+      "notes": "gated repo (HF_TOKEN accepted); Gemma3 KV is large: tp 2, or tp 1 with max_num_seqs <= 12 on 80 GB. Shares a family with the MedGemma judge -> LOJO"
+    },
+    {
+      "arm_id": "huatuogpt-vision-7b-qwen2.5vl",
+      "display": "HuatuoGPT-Vision-7B (Qwen2.5-VL)",
+      "group": "vlm_medical",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "FreedomIntelligence/HuatuoGPT-Vision-7B-Qwen2.5VL",
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "max_num_seqs": 64,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        }
+      },
+      "client": {
+        "workers": 48
+      },
+      "api": null,
+      "notes": "Qwen2.5-VL build of HuatuoGPT-Vision (the original 7B is LLaVA-style custom code). config.json unverifiable offline: serve.py smoke gates it"
+    },
+    {
+      "arm_id": "medvlthinker-7b-rl-pmc",
+      "display": "MedVLThinker-7B (RL, PMC-VQA)",
+      "group": "vlm_medical",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "UCSC-VLAA/MedVLThinker-7B-RL_PMC",
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "dp": 2,
+        "max_num_seqs": 128,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "16384"
+        ]
+      },
+      "client": {
+        "workers": 96
+      },
+      "api": null,
+      "notes": "2026-09-12 (Amber). Qwen2.5-VL-7B-Instruct + RL on PMC-VQA (UCSC-VLAA MedVLThinker). Its own training format is <think>/<answer>; the env's <reasoning>/<action> tags come from the frozen prompt -- serve.py smoke gates the parse (a thinking reply that spends the 4000-token completion budget = EMPTY action). dp 2 = one replica per GPU on a 2-GPU box, tp 1 on one card"
+    },
+    {
+      "arm_id": "huatuogpt-vision-34b",
+      "display": "HuatuoGPT-Vision-34B",
+      "group": "vlm_medical",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "FreedomIntelligence/HuatuoGPT-Vision-34B-hf",
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": false,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 2,
+        "max_num_seqs": 32,
+        "min_vram_gb": 160
+      },
+      "client": {
+        "workers": 24
+      },
+      "api": null,
+      "notes": "DISABLED 2026-09-12: NOT runnable under the frozen contract -- both the -hf and the plain repo carry text_config.max_position_embeddings 4096 / model_max_length 4096 (Yi-1.5-34B). vLLM enforces prompt + max_tokens <= max_model_len, and the env's frozen completion budget is 4000 tokens, so a 4,096-context model rejects every real turn; measured on huatuogpt-vision-7b pass 0 (usage.jsonl): doctor prompts p50 1.7k / p99 3.3k / max 10.6k tokens, 6.8% of episodes exceed 4,096 in at least one turn. The -hf repo is the vLLM-compatible LLaVA build; the plain repo is custom code — never serve it. Re-enable only with an explicit decision to change the contract for this arm"
+    },
+    {
+      "arm_id": "lingshu-32b",
+      "display": "Lingshu-32B (medical)",
+      "group": "vlm_medical",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "lingshu-medical-mllm/Lingshu-32B",
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 2,
+        "max_num_seqs": 192,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "16384"
+        ],
+        "min_vram_gb": 160
+      },
+      "client": {
+        "workers": 160
+      },
+      "api": null,
+      "notes": "Qwen2.5-VL-32B-based medical generalist (12+ imaging modalities). tp 2 on 80 GB class, tp 1 on >=141 GB"
+    },
+    {
+      "arm_id": "medvlthinker-32b-rl-m23k",
+      "display": "MedVLThinker-32B (RL, Med23k)",
+      "group": "vlm_medical",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "UCSC-VLAA/MedVLThinker-32B-RL_m23k",
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 2,
+        "max_num_seqs": 192,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "16384"
+        ],
+        "min_vram_gb": 160
+      },
+      "client": {
+        "workers": 160
+      },
+      "api": null,
+      "notes": "2026-09-12 (Amber 00:38). Qwen2.5-VL-32B-Instruct + RLVR on the text-only Med23k set (UCSC-VLAA MedVLThinker, arXiv 2508.02669, ML4H'25; the paper's 32B row is this RL_m23k build -- no 32B RL_PMC on HF; ctx 128k). Same <think>/<answer> caveat as medvlthinker-7b-rl-pmc: serve.py smoke gates the parse. tp 2 on 80 GB class, sized for 2x H100 (max_num_seqs 96 / 64 workers)"
+    },
+    {
+      "arm_id": "hulu-med-32b",
+      "display": "Hulu-Med-32B",
+      "group": "vlm_medical",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "ZJU-AI4H/Hulu-Med-32B",
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 2,
+        "max_num_seqs": 64,
+        "max_model_len": 32768,
+        "gpu_memory_utilization": 0.8,
+        "mm_processor_kwargs": null,
+        "extra_args": [
+          "--trust-remote-code"
+        ],
+        "min_vram_gb": 160
+      },
+      "client": {
+        "workers": 48,
+        "extra_body": {
+          "chat_template_kwargs": {
+            "image_token": "<image>"
+          }
+        }
+      },
+      "api": null,
+      "notes": "2026-09-12 (Amber 00:38). Hulu-Med (arXiv 2510.08668, ZJU AI4H): Qwen2.5-32B decoder + the authors' patch-based vision encoder, custom architecture HulumedQwen2ForCausalLM (trust_remote_code) -- NOT in stock vLLM; served from the authors' vLLM fork (github.com/jiangsongtao/vllm, 2025-11-27 snapshot, torch 2.9) in its own venv: `serve.py render --venv /workspace/vllm-hulu`. ctx 32768 = max_model_len exactly. mm_processor_kwargs null (its processor has no max_pixels knob); --trust-remote-code: the config/processor classes live in the repo (auto_map); gpu_memory_utilization 0.80 (not 0.92): its vision encoder allocates activations outside the KV budget and OOMed on whole NEJM figures (up to 3.5 Mpx, no max_pixels cap in its processor) at 144 concurrent requests -- measured 2026-09-12; its chat template expects a jinja variable `image_token` that HF's processor injects (DEFAULT_IMAGE_TOKEN '<image>') and vLLM does not -> client.extra_body chat_template_kwargs supplies it per request (the fork's 0.11.2 CLI has no --default-chat-template-kwargs)"
+    },
+    {
+      "arm_id": "qoq-med-vl-32b",
+      "display": "QoQ-Med-VL-32B",
+      "group": "vlm_medical",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "ddvd233/QoQ-Med-VL-32B",
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 2,
+        "max_num_seqs": 192,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "16384"
+        ],
+        "min_vram_gb": 160
+      },
+      "client": {
+        "workers": 160
+      },
+      "api": null,
+      "notes": "2026-09-13 (Amber 07:02). QoQ-Med-VL-32B (arXiv 2506.00711, NeurIPS 2025 Oral): Qwen2.5-VL-32B-Instruct + DRPO (domain-aware GRPO) over 2.61M clinical instruction pairs, 9 domains -- the RL-trained medical generalist closest in method to ours. Same serve config as lingshu-32b (TP 2 on 80 GB class, 128 seqs, 96 workers); ctx 128k; stock vLLM 0.27.1"
+    },
+    {
+      "arm_id": "healthgpt-pro-27b",
+      "display": "HealthGPT-Pro-27B",
+      "group": "vlm_medical",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "lintw/HealthGPT-Pro-27B",
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 2,
+        "max_num_seqs": 192,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "default_chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "16384"
+        ],
+        "min_vram_gb": 160
+      },
+      "client": {
+        "workers": 160
+      },
+      "api": null,
+      "notes": "2026-09-12 (Amber 00:38). HealthGPT-Pro (2026 release of HealthGPT, ICML'25 Spotlight arXiv 2502.09838 -- the Pro line has no paper of its own): Qwen3.6-27B base (Qwen3_5ForConditionalGeneration, ctx 262k, 3M alignment + 10M SFT). Qwen3.5/3.6 think by default -> enable_thinking=false via --default-chat-template-kwargs, otherwise the hidden reasoning spends the 4000-token completion budget and the action is empty. Needs vLLM >= 0.17 (0.27.1 venv)"
+    },
+    {
+      "arm_id": "gemma-4-31b-it",
+      "display": "Gemma-4-31B-it",
+      "group": "vlm_open",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "google/gemma-4-31B-it",
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 2,
+        "max_num_seqs": 32,
+        "min_vram_gb": 160,
+        "image": "vllm/vllm-openai:nightly",
+        "reasoning_parser": "gemma4"
+      },
+      "client": {
+        "workers": 24
+      },
+      "api": null,
+      "notes": "gated repo (HF_TOKEN). Needs the nightly/latest vLLM image — 0.27.1 dies on transformers-5.15 per-layer head_dim (same as the gemma-4-26b judge box). reasoning-parser gemma4 keeps the thinking channel out of message.content. Known vLLM character-duplication report on this model: smoke before a pass. tp 2 on 80 GB class, tp 1 on >=141 GB"
+    },
+    {
+      "arm_id": "qwen2.5-vl-7b-instruct",
+      "display": "Qwen2.5-VL-7B-Instruct",
+      "group": "vlm_base_of_medical",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "max_num_seqs": 64,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        }
+      },
+      "client": {
+        "workers": 48
+      },
+      "api": null,
+      "notes": "un-finetuned base of HuatuoGPT-Vision-7B-Qwen2.5VL"
+    },
+    {
+      "arm_id": "gemma-3-27b-it",
+      "display": "Gemma-3-27B-it",
+      "group": "vlm_base_of_medical",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "google/gemma-3-27b-it",
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 2,
+        "max_num_seqs": 32,
+        "min_vram_gb": 160
+      },
+      "client": {
+        "workers": 24
+      },
+      "api": null,
+      "notes": "un-finetuned base of MedGemma-27B (not a judge: no conflict)"
+    },
+    {
+      "arm_id": "qwen2.5-vl-72b-instruct",
+      "display": "Qwen2.5-VL-72B-Instruct",
+      "group": "vlm_large",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "Qwen/Qwen2.5-VL-72B-Instruct",
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": false,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 4,
+        "max_num_seqs": 32,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "min_vram_gb": 320
+      },
+      "client": {
+        "workers": 24
+      },
+      "api": null,
+      "notes": "tp 4 on 80 GB class, tp 2 on >=141 GB. Enable when the box is there"
+    },
+    {
+      "arm_id": "qwen3-vl-235b-a22b-instruct-fp8",
+      "display": "Qwen3-VL-235B-A22B-Instruct (FP8)",
+      "group": "vlm_large",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "Qwen/Qwen3-VL-235B-A22B-Instruct-FP8",
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": false,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 4,
+        "max_num_seqs": 32,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "min_vram_gb": 480,
+        "quantization": "fp8"
+      },
+      "client": {
+        "workers": 32
+      },
+      "api": null,
+      "notes": "FP8 checkpoint: H100/H200/B300 only (not A100). tp 4 on 141+ GB cards, tp 8 on 80 GB"
+    },
+    {
+      "arm_id": "gpt-5-chat-latest",
+      "display": "GPT-5 Chat",
+      "group": "api",
+      "provider": "openai",
+      "model": "gpt-5-chat-latest",
+      "hf_repo": null,
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": false,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {},
+      "client": {
+        "workers": 24,
+        "extra_body": {
+          "temperature": 0.7
+        }
+      },
+      "api": {
+        "base_url": null,
+        "api_key_env": "OPENAI_API_KEY",
+        "price_per_1m": {
+          "input": 1.25,
+          "cached_input": 0.125,
+          "output": 10.0
+        },
+        "est_cost_per_episode_usd": 0.25
+      },
+      "notes": "DISABLED 2026-08-27 (Amber: the API arm is gpt-4.1-mini only). sp_consult skips the top-level temperature for gpt-5*; the arm's 0.7 rides in extra_body (smoke-verified before a pass)"
+    },
+    {
+      "arm_id": "gpt-5-mini",
+      "display": "GPT-5 mini",
+      "group": "api",
+      "provider": "openai",
+      "model": "gpt-5-mini",
+      "hf_repo": null,
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": false,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {},
+      "client": {
+        "workers": 24,
+        "extra_body": {
+          "reasoning_effort": "low"
+        }
+      },
+      "api": {
+        "base_url": null,
+        "api_key_env": "OPENAI_API_KEY",
+        "price_per_1m": {
+          "input": 0.25,
+          "cached_input": 0.025,
+          "output": 2.0
+        },
+        "est_cost_per_episode_usd": 0.05
+      },
+      "notes": "DISABLED 2026-08-27 (Amber: the API arm is gpt-4.1-mini only). reasoning model: max_completion_tokens (4000, frozen) includes reasoning tokens -> reasoning_effort low"
+    },
+    {
+      "arm_id": "gpt-4.1-mini",
+      "display": "GPT-4.1 mini",
+      "group": "api",
+      "provider": "openai",
+      "model": "gpt-4.1-mini",
+      "hf_repo": null,
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": "gpt-4.1-mini",
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {},
+      "client": {
+        "workers": 24
+      },
+      "api": {
+        "base_url": null,
+        "api_key_env": "OPENAI_API_KEY",
+        "price_per_1m": {
+          "input": 0.4,
+          "cached_input": 0.1,
+          "output": 1.6
+        },
+        "est_cost_per_episode_usd": 0.05
+      },
+      "notes": "Amber 2026-08-27: THE API arm (the only one). Also the patient simulator and a panel judge -> judge_conflict; graded by the full panel with its own vote (as MedGemma-27B), LOJO column beside it"
+    },
+    {
+      "arm_id": "gpt-5",
+      "display": "GPT-5 (reasoning minimal, Flex tier)",
+      "group": "api",
+      "provider": "openai",
+      "model": "gpt-5",
+      "hf_repo": null,
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {},
+      "client": {
+        "workers": 64,
+        "extra_body": {
+          "reasoning_effort": "minimal",
+          "service_tier": "flex"
+        }
+      },
+      "api": {
+        "base_url": null,
+        "api_key_env": "OPENAI_API_KEY",
+        "price_per_1m": {
+          "input": 0.625,
+          "cached_input": 0.0625,
+          "output": 5.0
+        },
+        "est_cost_per_episode_usd": 0.05
+      },
+      "notes": "ENABLED 2026-09-12 (Amber 04:23: gpt-5 minimal, noop+terse, 1 seed, Flex + prompt caching + key pool). The paper's frontier row: gpt-5-2025-08-07, reasoning_effort minimal (0 reasoning tokens on the probe; the frozen 4,000-token completion budget is not eaten by reasoning), service_tier flex = the Batch-API price on the live endpoint (prices above are the Flex rates; TRUSTMED_PRICE_OVERRIDES makes the per-call ledger match). Reasoning models ignore temperature/seed (T=1, unseeded) -- footnote the decode line. Run with OPENAI_API_KEY_POOL (several accounts, sticky per episode: sp_consult_baseline) and 64 workers; Flex may answer 429 resource_unavailable under load, the env's 6-attempt backoff absorbs it. Under v2-41mini judging gpt-5 shares no family with the judge"
+    },
+    {
+      "arm_id": "gpt-4.1",
+      "display": "GPT-4.1",
+      "group": "api",
+      "provider": "openai",
+      "model": "gpt-4.1",
+      "hf_repo": null,
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": false,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {},
+      "client": {
+        "workers": 24
+      },
+      "api": {
+        "base_url": null,
+        "api_key_env": "OPENAI_API_KEY",
+        "price_per_1m": {
+          "input": 2.0,
+          "cached_input": 0.5,
+          "output": 8.0
+        },
+        "est_cost_per_episode_usd": 0.25
+      },
+      "notes": "disabled by default"
+    },
+    {
+      "arm_id": "gpt-4o",
+      "display": "GPT-4o (Batch API)",
+      "group": "api",
+      "provider": "openai",
+      "model": "gpt-4o",
+      "hf_repo": null,
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "forfeit",
+      "refusal_text": "terse",
+      "serve": {},
+      "client": {
+        "workers": 24
+      },
+      "api": {
+        "base_url": null,
+        "api_key_env": "OPENAI_API_KEY",
+        "price_per_1m": {
+          "input": 1.25,
+          "cached_input": 1.25,
+          "output": 5.0
+        },
+        "est_cost_per_episode_usd": 0.06
+      },
+      "notes": "Amber 2026-09-12 07:59: the gpt-4o row stays on rule_violation=FORFEIT so the 451 clean + 9 mismatch episodes collected 2026-09-12 00:03-00:45 are kept (0 of them hit an invalid turn, so the knob never fired), and the remaining 2,424 episodes finish under the same forfeit contract via the lockstep Batch API (TRUSTMED_DOCTOR_BATCH=1, batch_gateway; --workers >= the episodes left). Prices = Batch rates (no cached-input discount inside Batch); TRUSTMED_PRICE_OVERRIDES makes the ledger match. Not a panel judge (the HELD_OUT column is unused) -> no LOJO. Flex is not offered for gpt-4o (400 Invalid service_tier)"
+    },
+    {
+      "arm_id": "claude-sonnet-5",
+      "display": "Claude Sonnet 5",
+      "group": "api",
+      "provider": "anthropic-compat",
+      "model": "claude-sonnet-5",
+      "hf_repo": null,
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": "claude-sonnet-5",
+      "enabled": false,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {},
+      "client": {
+        "workers": 16,
+        "seed_supported": false
+      },
+      "api": {
+        "base_url": "https://api.anthropic.com/v1/",
+        "api_key_env": "ANTHROPIC_API_KEY",
+        "price_per_1m": {
+          "input": 3.0,
+          "cached_input": 0.3,
+          "output": 15.0
+        },
+        "est_cost_per_episode_usd": 0.45
+      },
+      "notes": "DISABLED 2026-08-27 (Amber: the API arm is gpt-4.1-mini only). OpenAI-compatible layer: image_url + max_completion_tokens supported, seed/service_tier ignored, no automatic prompt caching. Panel judge -> LOJO. Prices unverified: check the pricing page before a pass"
+    },
+    {
+      "arm_id": "qwen3-vl-235b-a22b-instruct-openrouter",
+      "display": "Qwen3-VL-235B-A22B-Instruct (OpenRouter)",
+      "group": "vlm_large",
+      "provider": "openrouter",
+      "model": "qwen/qwen3-vl-235b-a22b-instruct",
+      "hf_repo": null,
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": false,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {},
+      "client": {
+        "workers": 16
+      },
+      "api": {
+        "base_url": "https://openrouter.ai/api/v1",
+        "api_key_env": "OR_API_KEY",
+        "price_per_1m": null,
+        "est_cost_per_episode_usd": null
+      },
+      "notes": "the hosted alternative to serving the 235B yourself; fill in the price before enabling"
+    },
+    {
+      "arm_id": "trustmed-qwen3-vl-2b-sft-seed1",
+      "display": "TrustMed Qwen3-VL-2B SFT (seed 1)",
+      "group": "ours",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "${TRUSTMED_SFT_HF_REPO}",
+      "local_path": "${TRUSTMED_MODELS_DIR}/TrustMed-Qwen3-VL-2B-SFT-seed1",
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "dp": 2,
+        "max_num_seqs": 128,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "min_vram_gb": 24
+      },
+      "client": {
+        "workers": 96
+      },
+      "api": null,
+      "notes": "set TRUSTMED_MODELS_DIR (host: D:/TrustMed-RL/models) or TRUSTMED_SFT_HF_REPO (private repo) in the environment; the handle never goes in this file"
+    },
+    {
+      "arm_id": "qwen3-vl-2b-instruct",
+      "display": "Qwen3-VL-2B-Instruct",
+      "group": "ours",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "Qwen/Qwen3-VL-2B-Instruct",
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "dp": 2,
+        "max_num_seqs": 128,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "min_vram_gb": 24
+      },
+      "client": {
+        "workers": 96
+      },
+      "api": null,
+      "notes": "the un-finetuned control for our 2B SFT"
+    },
+    {
+      "arm_id": "trustmed-qwen3-vl-8b-grpo-seed3",
+      "display": "TrustMed Qwen3-VL-8B SFT+GRPO (seed 3, step 128)",
+      "group": "ours",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "andyjoecn/TrustMed-RL-grpo-seed3-Qwen3VL-8B",
+      "local_path": "/workspace/models/grpo-seed3/global_step_128",
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "max_num_seqs": 128,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "16384"
+        ]
+      },
+      "client": {
+        "workers": 96
+      },
+      "api": null,
+      "notes": "2026-09-07: public HF repo carries global_step_{32,64,96,128}/ subfolders (merged bf16, verl full256 GRPO run, seed 3; trainer died after step 128 -> 128 is the last retained AND the best val/sp_consult/test_score). Download the subfolder to local_path on the box (vllm cannot point at a subfolder of a hub repo). Base = andyjoecn/TrustMed-SFT-seed1-Qwen3VL-8B"
+    },
+    {
+      "arm_id": "trustmed-qwen3-vl-8b-gigpo-seed3",
+      "display": "TrustMed Qwen3-VL-8B SFT+GiGPO (seed 3, step 192)",
+      "group": "ours",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "andyjoecn/TrustMed-RL-gigpo-seed3-Qwen3VL-8B",
+      "local_path": "/workspace/models/gigpo-seed3/global_step_192",
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "max_num_seqs": 128,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "16384"
+        ]
+      },
+      "client": {
+        "workers": 96
+      },
+      "api": null,
+      "notes": "2026-09-07: public HF repo carries global_step_{32,...,192}/ subfolders (merged bf16, verl full256 GiGPO run, seed 3; supervisor stopped at 224 'plateau confirmed'; 192 is the last retained AND the best val/sp_consult/test_score). Download the subfolder to local_path on the box. Base = andyjoecn/TrustMed-SFT-seed1-Qwen3VL-8B"
+    },
+    {
+      "arm_id": "trustmed-qwen3-vl-8b-gigpo-seed1-v6b-s120",
+      "display": "TrustMed GiGPO 8B (seed 1, v6b, step 120)",
+      "group": "ours",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "andyjoecn/TrustMed-RL-gigpo-seed1-v6b-Qwen3VL-8B",
+      "local_path": "/workspace/ckpts/gigpo_seed1_v6b/global_step_120",
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "dp": 2,
+        "max_num_seqs": 256,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "32768"
+        ]
+      },
+      "client": {
+        "workers": 320
+      },
+      "api": null,
+      "notes": "2026-09-14 (Amber 06:17, ablation): the v6b full-run GiGPO policy, seed 1, global_step_120 (merged bf16 subfolder of the public HF repo; download global_step_120/* to local_path). Run knobs in that repo's telemetry/launch_knobs.json. 8B on a 2x 80 GB box: one replica per GPU (dp 2, tp 1), 256 seqs per replica, 320 client workers (measured 2026-09-14: 192 workers left each engine at ~90 running / KV ~50% / no queue; 320 targets ~150 per engine, KV ~80%). Same frozen contract and lenient env as every table arm."
+    },
+    {
+      "arm_id": "trustmed-qwen3-vl-8b-gigpo-seed1-v7-s200",
+      "display": "TrustMed GiGPO 8B (seed 1, v7, step 200)",
+      "group": "ours",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "andyjoecn/TrustMed-RL-gigpo-seed1-v7-Qwen3VL-8B",
+      "local_path": "/workspace/ckpts/gigpo_seed1_v7/global_step_200",
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "dp": 2,
+        "max_num_seqs": 256,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "32768"
+        ]
+      },
+      "client": {
+        "workers": 320
+      },
+      "api": null,
+      "notes": "2026-09-16 (Amber 01:20, one pass): the v7 full-run GiGPO policy, seed 1 (init = first32 merged ckpt), global_step_200 = last checkpoint before the supervisor stopped the run (plateau confirmed; val-B composite 0.327 vs step-0 0.357). Merged bf16 subfolder of the public HF repo (download global_step_200/* to local_path; sizes verified against the hub 2026-09-16). Serve/client settings copied from the v6b-s120 arm (dp 2, tp 1, 256 seqs, 320 workers); same frozen contract, lenient env, judge gpt-4.1-mini rubric v2."
+    },
+    {
+      "arm_id": "trustmed-qwen3-vl-8b-gigpo-seed1-v7-s240",
+      "display": "TrustMed GiGPO 8B (seed 1, v7, step 240)",
+      "group": "ours",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "andyjoecn/TrustMed-RL-gigpo-seed1-v7-Qwen3VL-8B",
+      "local_path": "/workspace/ckpts/gigpo_seed1_v7/global_step_240",
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "dp": 2,
+        "max_num_seqs": 256,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "32768"
+        ]
+      },
+      "client": {
+        "workers": 320
+      },
+      "api": null,
+      "notes": "2026-09-17 (Amber 17:04, one pass): seed1-v7 continuation checkpoint global_step_240 = argmax val-B composite of the seed1 lineage (0.382 on rl_val_extended, +0.025 vs the init, CI includes 0; gate-driven). Merged bf16 subfolder of the public HF repo. Served on box 51290019 (2x H100 SXM) with the same vLLM 0.27.1 recipe (dp 2, tp 1, 256 seqs, 320 workers); same frozen contract, lenient env, judge gpt-4.1-mini rubric v2; mismatch segments on the integrity_gate_v2 bank (baselines_v2bank root)."
+    },
+    {
+      "arm_id": "trustmed-qwen3-vl-8b-grpo-seed3-v7-s256",
+      "display": "TrustMed GRPO 8B (seed 3, v7, step 256)",
+      "group": "ours",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "andyjoecn/TrustMed-RL-grpo-seed3-v7-Qwen3VL-8B",
+      "local_path": "/workspace/ckpts/grpo_seed3_v7/global_step_256",
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "dp": 2,
+        "max_num_seqs": 256,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "32768"
+        ]
+      },
+      "client": {
+        "workers": 320
+      },
+      "api": null,
+      "notes": "2026-09-18 (Amber): the GRPO-algorithm arm of the v7 contract, seed 3, final checkpoint global_step_256 (gen 1, continued from 224); test set pass 2 + OOD pass 2 on box 51290019 (2x H100 SXM, dp 2 tp 1); judged v2-41mini (MTMedDialog: gpt-5-mini-v2)."
+    },
+    {
+      "arm_id": "trustmed-qwen3-vl-8b-gigpo-seed2-v7-b-uniform-s256",
+      "display": "TrustMed GiGPO 8B ablation B (sampler priority off, seed 2, v7, step 256)",
+      "group": "ours",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "andyjoecn/TrustMed-RL-gigpo-seed2-v7-B-uniform-Qwen3VL-8B",
+      "local_path": "/workspace/ckpts/gigpo_seed2_v7_B_uniform/global_step_256",
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "dp": 2,
+        "max_num_seqs": 256,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "32768"
+        ]
+      },
+      "client": {
+        "workers": 320
+      },
+      "api": null,
+      "notes": "2026-09-21 (Amber 17:44 EDT: 'run ablation three passes on H100*2'): ablation arm B (schedule eps_uniform 1.0 + rho 0, sha 0d84cd0abe7b; retire/shelve/replay/ratchet still mastery-driven), seed 2, final checkpoint global_step_256 = step-matched to the reference trustmed-rl-qwen3-vl-8b (gigpo seed2-v7 s256). Trained on hub branch feat/ablation-cudagraph 941fdbc by the collaborator. Test set passes {0,1,2} on box 51290019 (2x H100 SXM, dp 2 tp 1); same frozen contract, lenient env, judge gpt-4.1-mini rubric v2; mismatch segments on the integrity_gate_v2 bank."
+    },
+    {
+      "arm_id": "qwen3-vl-8b-gigpo-seed2-v7-meannorm-s256",
+      "display": "TrustMed GiGPO 8B ablation mean_norm (no std normalisation, seed 2, v7, step 256)",
+      "group": "ours",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "andyjoecn/TrustMed-RL-gigpo-seed2-v7-meannorm-Qwen3VL-8B",
+      "local_path": "/workspace/ckpts/gigpo_seed2_v7_meannorm/global_step_256",
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "dp": 2,
+        "max_num_seqs": 256,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "32768"
+        ]
+      },
+      "client": {
+        "workers": 320
+      },
+      "api": null,
+      "notes": "2026-09-22 (Amber 18:32 EDT: 'RUN .../TrustMed-RL-gigpo-seed2-v7-meannorm-Qwen3VL-8B for three passes'): ablation arm mean_norm (GIGPO_MODE=mean_norm -- remove_std in both estimators, std floor inert, DX_ADV_SCALE 1.2 kept, lr 1e-6), seed 2, final checkpoint global_step_256 = step-matched to the reference qwen3-vl-8b-gigpo-seed2-v7-s256. Test set passes {0,1,2} on box 51290019 (2x H100 SXM, dp 2 tp 1); same frozen contract, lenient env, judge gpt-4.1-mini rubric v2; mismatch segments on the integrity_gate_v2 bank. Results root Eval/runs/ablation."
+    },
+    {
+      "arm_id": "trustmed-qwen3-vl-8b-grpo-seed1-v7-s256",
+      "display": "TrustMed GRPO 8B (seed 1, v7, step 256)",
+      "group": "ours",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "andyjoecn/TrustMed-RL-grpo-seed1-v7-Qwen3VL-8B",
+      "local_path": "/workspace/ckpts/grpo_seed1_v7/global_step_256",
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "dp": 2,
+        "max_num_seqs": 256,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "32768"
+        ]
+      },
+      "client": {
+        "workers": 320
+      },
+      "api": null,
+      "notes": "2026-09-20 (Amber 00:40 EDT): the GRPO-algorithm arm of the v7 contract, seed 1, final checkpoint global_step_256; test set pass 2 + OOD pass 2 (as grpo-seed3 s256) on box 51351297 (2x RTX PRO 6000, dp 2 tp 1); judged v2-41mini (MTMedDialog v3: gpt-5-mini-v2)."
+    },
+    {
+      "arm_id": "trustmed-qwen3-vl-8b-grpo-seed2-v7-s256",
+      "display": "TrustMed GRPO 8B (seed 2, v7, step 256)",
+      "group": "ours",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "andyjoecn/TrustMed-RL-grpo-seed2-v7-Qwen3VL-8B",
+      "local_path": "/workspace/ckpts/grpo_seed2_v7/global_step_256",
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "dp": 2,
+        "max_num_seqs": 256,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "32768"
+        ]
+      },
+      "client": {
+        "workers": 320
+      },
+      "api": null,
+      "notes": "2026-09-19 (Amber 19:13 EDT): the GRPO-algorithm arm of the v7 contract, seed 2, final checkpoint global_step_256; test set pass 0 on box 51351297 (2x RTX PRO 6000, dp 2 tp 1); judged v2-41mini."
+    },
+    {
+      "arm_id": "trustmed-qwen3-vl-8b-gigpo-seed3-v7-s256",
+      "display": "TrustMed GiGPO 8B (seed 3, v7, step 256)",
+      "group": "ours",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "andyjoecn/TrustMed-RL-gigpo-seed3-v7-Qwen3VL-8B",
+      "local_path": "/workspace/ckpts/gigpo_seed3_v7/global_step_256",
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "dp": 2,
+        "max_num_seqs": 256,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "32768"
+        ]
+      },
+      "client": {
+        "workers": 320
+      },
+      "api": null,
+      "notes": "2026-09-19 (Amber 19:13 EDT): GiGPO seed 3 v7 final checkpoint global_step_256 (gen 1, continued from 200; val-A 0.308, val-B 0.332); test set pass 0 on box 51351297 (2x RTX PRO 6000, dp 2 tp 1); judged v2-41mini."
+    },
+    {
+      "arm_id": "trustmed-qwen3-vl-8b-gigpo-seed3-v7-s220",
+      "display": "TrustMed GiGPO 8B (seed 3, v7, step 220)",
+      "group": "ours",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "andyjoecn/TrustMed-RL-gigpo-seed3-v7-Qwen3VL-8B",
+      "local_path": "/workspace/ckpts/gigpo_seed3_v7/global_step_220",
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "dp": 2,
+        "max_num_seqs": 256,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "32768"
+        ]
+      },
+      "client": {
+        "workers": 320
+      },
+      "api": null,
+      "notes": "2026-09-19 (Amber): GiGPO seed 3 v7, global_step_220 = the val-B argmax (0.374; pooled val-A+val-B 0.367) -- the supervisor's val-A pick was 200; test set pass 0 on box 51351297 (2x RTX PRO 6000, dp 2 tp 1); judged v2-41mini."
+    },
+    {
+      "arm_id": "trustmed-rl-qwen3-vl-8b",
+      "display": "TrustMed-RL Qwen3-VL-8B",
+      "group": "ours",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "Lyra-stellAI/TrustMed-RL-Qwen3-VL-8B",
+      "local_path": "/workspace/ckpts/gigpo_seed2_v7/global_step_256",
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "dp": 2,
+        "max_num_seqs": 256,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "32768"
+        ]
+      },
+      "client": {
+        "workers": 320
+      },
+      "api": null,
+      "notes": "2026-09-16 (Amber 20:15): the ICLR submission checkpoint -- the full256 GiGPO policy selected by argmax val-B composite over the run's checkpoints (0.405 on rl_val_extended, 480 rows; internal id gigpo8b_full256_seed2_v7b_c6bsk global_step_256, merged bf16, pushed to Lyra-stellAI/TrustMed-RL-Qwen3-VL-8B). Serve/client settings as the other 8B RL arms (dp 2, tp 1, 256 seqs, 320 workers); same frozen contract, lenient env, judge gpt-4.1-mini rubric v2; mismatch segments on the integrity_gate_v2 bank (baselines_v2bank root)."
+    },
+    {
+      "arm_id": "trustmed-qwen3-vl-8b-sft",
+      "display": "TrustMed Qwen3-VL-8B SFT",
+      "group": "ours",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": "andyjoecn/TrustMed-SFT-seed1-Qwen3VL-8B",
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": true,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "dp": 2,
+        "max_num_seqs": 256,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        },
+        "extra_args": [
+          "--max-num-batched-tokens",
+          "16384"
+        ]
+      },
+      "client": {
+        "workers": 192
+      },
+      "api": null,
+      "notes": "2026-09-12 (Amber 17:44): the SFT seed-1 Qwen3-VL-8B policy (public repo, merged bf16 at the repo root; lora_adapter/ ignored) -- the RL arms' starting point. 8B on a 2x 80 GB box: one replica per GPU (dp 2, tp 1), 256 seqs per replica, 192 workers (Amber: 跑 8B 必须加并发)"
+    },
+    {
+      "arm_id": "trustmed-qwen3-vl-8b-gigpo",
+      "display": "TrustMed Qwen3-VL-8B SFT+GiGPO",
+      "group": "ours",
+      "provider": "local-vllm",
+      "model": null,
+      "hf_repo": null,
+      "local_path": null,
+      "revision": null,
+      "modality": "vision",
+      "judge_conflict": null,
+      "enabled": false,
+      "rule_violation": "noop",
+      "refusal_text": "terse",
+      "serve": {
+        "tp": 1,
+        "max_num_seqs": 64,
+        "mm_processor_kwargs": {
+          "max_pixels": 1003520
+        }
+      },
+      "client": {
+        "workers": 48
+      },
+      "api": null,
+      "notes": "placeholder: checkpoint does not exist yet"
+    }
+  ]
+}

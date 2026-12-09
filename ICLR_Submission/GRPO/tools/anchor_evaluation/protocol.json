@@ -1,0 +1,19 @@
+{
+  "primary_gamma": 0.99,
+  "gammas": [0.99, 1.0, 0.95, 0.90],
+  "step_weight": 1.0,
+  "std_floor": 0.125,
+  "normalization_epsilon": 0.000001,
+  "numeric_epsilon": 0.000001,
+  "direction_epsilon": 0.05,
+  "primary_support": 2,
+  "support_sensitivity": [1, 2, 3],
+  "jaccard_min": 0.75,
+  "max_budget_difference": 1,
+  "bootstrap_replicates": 2000,
+  "bootstrap_seed": 20261208,
+  "holdout": "SHA256(pmcid) first four bytes, big endian, modulo five equals zero",
+  "selection": "On development cases, by clinical phase, maximize pooled decision-level RAC among K1-K7 with defining mismatch no higher, purity and sign agreement no lower than K3 on the same cases. Require nonnegative rule-based NCC where signed decisions exist. Report infeasibility and unconstrained ranking separately. Freeze the choice before reporting holdout.",
+  "reference": "Same original visit and phase, different trajectory. Require documented case rubric, exact observed defining annotation set, weighted Jaccard >= 0.75, equal phase action capabilities, pending consult specialties and retry, comparable remaining phase and search budgets. Average matched returns within each other rollout then average rollout means. Normalize by sample standard deviation of rollout means, floored at 0.125. Single-support sensitivity uses the floor.",
+  "clinical_labels": "Blinded operational proxies only. +1 requests an interpretation explicitly pending from the requested specialty. -1 repeats only investigation categories already executed in a static chart. Other actions unlabelled. Abstentions and diagnoses require independent adjudication."
+}

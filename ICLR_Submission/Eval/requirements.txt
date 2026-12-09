@@ -1,0 +1,39 @@
+# TrustMed-RL evaluation package.
+#   pip install -r requirements.txt
+# Split by what you actually intend to run — the base runner alone needs only
+# the first block.
+
+# --- base runner + judges (always needed) ---------------------------------
+openai>=1.40                 # policy under test, gpt-4.1-mini judge, any
+                             # OpenAI-compatible endpoint (vLLM, local models)
+anthropic>=0.39              # claude-sonnet-5 judge
+python-dotenv>=1.0           # reads Eval/.env
+pandas>=2.0                  # profiles.parquet
+pyarrow>=15                  # parquet + the corpus Arrow IPC store
+
+# --- medical-search server (only if you serve retrieval) ------------------
+# NOT in the upstream requirements-local.txt — the server will not start
+# without these three.
+fastapi>=0.110
+uvicorn>=0.29
+pydantic>=2.6
+
+# --- local corpus: search + index (only if you serve retrieval) -----------
+faiss-cpu>=1.8.0             # search stays CPU-only: GPU FAISS is not
+                             # run-to-run deterministic, and the grouped
+                             # rollout contract needs byte-identical results
+bm25s>=0.2.7,<0.3
+numba>=0.59                  # effectively mandatory: 19x on BM25 (2171 ms/q
+                             # -> ~110 ms/q). Part of the serve contract.
+huggingface_hub>=0.23
+numpy>=1.26
+defusedxml>=0.7
+
+# --- corpus BUILD only (skip if you downloaded prebuilt indexes) ----------
+# torch>=2.1
+# transformers>=4.40         # MedCPT query/article encoders; GPU recommended
+
+# Hybrid local search serves a MedCPT query encoder even with a prebuilt
+# index and the reranker disabled (local_corpus/dense.py imports both):
+torch>=2.1
+transformers>=4.44

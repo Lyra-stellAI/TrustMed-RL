@@ -14,10 +14,33 @@
 
 </div>
 
-Code and data for TrustMed-RL. The environment turns an open-access case report into a multi-turn
+Code and data for TrustMed-RL. The original environment in `src/` turns an open-access case report into a multi-turn
 consultation: the doctor model takes a history from a simulated patient, orders tests, reads the figures
 that come back, flags evidence that does not match what was ordered, searches the literature, and commits
 to a diagnosis or abstains. Policies are trained with GiGPO / GRPO on Qwen3-VL-8B through verl-agent.
+
+## GiGPO 2.0 training
+
+The history × workup ablation runs four GiGPO policies sequentially on one Linux node with four NVIDIA B300 GPUs. Each starts from the same merged TrustMed seed-2 SFT checkpoint. The environment and curriculum use seed `20260815`. Each arm is configured for 256 updates with the same schedule, fixed doctor prompt, and v6 defining/major evidence reward. [Four-arm launcher and study design](ICLR_Submission/GiGPO_v2/README.md)
+
+| Arm | History matching | Workup matching |
+| --- | --- | --- |
+| A | Exact fact set | v8 result counts |
+| B | Exact, then ≥2/3 overlap | v8 result counts |
+| C | Exact fact set | v9 ordered result IDs and remaining turns |
+| D | Exact, then ≥2/3 overlap | v9 ordered result IDs and remaining turns |
+
+On a fresh training host, set `SEED_IDX=2` when running the box setup. It selects `andyjoecn/TrustMed-SFT-seed2-Qwen3VL-8B` at revision `80ca62b2e5470baaa7d911710c36989424e5003d` and applies the trainer patches. The matrix also needs the prepared A4 patient pack at `A4_SOURCE` (including `a4_training/runtime`, `media` and `sources`), the local ontology database, a running retrieval service at `SEARCH_URL`, and credentials for the patient and judge services. Set `BOX_USD_PER_H` to the node's hourly price and `MAX_USD` to the per-arm budget. [Box setup](ICLR_Submission/GRPO/launch/bootstrap_box.sh) · [Seed-2 model files](https://huggingface.co/andyjoecn/TrustMed-SFT-seed2-Qwen3VL-8B/tree/80ca62b2e5470baaa7d911710c36989424e5003d)
+
+From the patched verl-agent checkout, check the four configurations and then start the matrix with the same settings.
+
+```bash
+export PROJECT=/workspace/TrustMed-RL/ICLR_Submission
+export SEED_IDX=2 NGPU=4 SFT_CKPT=/workspace/ckpts/sft8b_seed2
+cd "${FORK_DIR:-/workspace/verl-agent}"
+bash "$PROJECT/GiGPO_v2/anchor_ablation.sh" --check
+bash "$PROJECT/GiGPO_v2/anchor_ablation.sh"
+```
 
 ## Layout
 

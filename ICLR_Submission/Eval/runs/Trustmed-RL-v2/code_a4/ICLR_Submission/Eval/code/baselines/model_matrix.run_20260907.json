@@ -1,0 +1,683 @@
+{
+ "schema": "trustmed-baselines/model_matrix/v1",
+ "notes": [
+  "Every arm is a multimodal doctor run through the identical frozen environment (run_baseline.py FROZEN contract, crops_only evidence).",
+  "arm_id doubles as the vLLM --served-model-name and the --doctor-model of local arms, and as the run directory name.",
+  "serve.* renders the vllm command (baselines/serve.py); client.* is what the runner passes to run_baseline.py.",
+  "judge_conflict marks an arm that shares a model family with a panel judge: it is reported leave-own-judge-out alongside full fusion.",
+  "Prices are $ per 1M tokens {input, cached_input, output}; est_cost_per_episode_usd feeds the cost guard (~80k prompt + ~10k completion tokens per episode).",
+  "${VAR} in hf_repo/local_path is expanded from the environment / .env at load time; the private HF handle must not appear in this file.",
+  "run_20260907 copy of model_matrix.json for the seed3 RL arms: the gpt-4.1-mini API arm is REMOVED here only because common.FORBIDDEN_DOCTOR_PREFIXES makes matrix.validate refuse the canonical file; the canonical model_matrix.json is untouched"
+ ],
+ "defaults": {
+  "serve": {
+   "image": "vllm/vllm-openai:v0.27.1",
+   "dtype": "bfloat16",
+   "tp": 1,
+   "dp": 1,
+   "max_model_len": 32768,
+   "max_num_seqs": 48,
+   "gpu_memory_utilization": 0.92,
+   "enable_prefix_caching": true,
+   "seed": 0,
+   "limit_mm": {
+    "image": 8
+   },
+   "mm_processor_kwargs": null,
+   "default_chat_template_kwargs": null,
+   "reasoning_parser": null,
+   "quantization": null,
+   "kv_cache_dtype": null,
+   "min_vram_gb": 80,
+   "extra_args": [],
+   "port": 8000,
+   "api_key_env": "VLLM_API_KEY"
+  },
+  "client": {
+   "temperature": 0.7,
+   "extra_body": null,
+   "workers": 32,
+   "seed_supported": true
+  }
+ },
+ "arms": [
+  {
+   "arm_id": "qwen3-vl-8b-instruct",
+   "display": "Qwen3-VL-8B-Instruct",
+   "group": "vlm_open",
+   "provider": "local-vllm",
+   "model": null,
+   "hf_repo": "Qwen/Qwen3-VL-8B-Instruct",
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": true,
+   "serve": {
+    "tp": 1,
+    "max_num_seqs": 64,
+    "mm_processor_kwargs": {
+     "max_pixels": 1003520
+    }
+   },
+   "client": {
+    "workers": 48
+   },
+   "api": null,
+   "notes": "master-plan base arm; the reference for Table 1 stars"
+  },
+  {
+   "arm_id": "qwen3-vl-32b-instruct",
+   "display": "Qwen3-VL-32B-Instruct",
+   "group": "vlm_open",
+   "provider": "local-vllm",
+   "model": null,
+   "hf_repo": "Qwen/Qwen3-VL-32B-Instruct",
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": true,
+   "serve": {
+    "tp": 2,
+    "max_num_seqs": 48,
+    "mm_processor_kwargs": {
+     "max_pixels": 1003520
+    },
+    "min_vram_gb": 160
+   },
+   "client": {
+    "workers": 32
+   },
+   "api": null,
+   "notes": "tp 2 on 80 GB class; tp 1 on a >=141 GB card"
+  },
+  {
+   "arm_id": "medgemma-27b-it",
+   "display": "MedGemma-27B (multimodal)",
+   "group": "vlm_medical",
+   "provider": "local-vllm",
+   "model": null,
+   "hf_repo": "google/medgemma-27b-it",
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": "medgemma-27b",
+   "enabled": true,
+   "serve": {
+    "tp": 2,
+    "max_num_seqs": 32,
+    "min_vram_gb": 160
+   },
+   "client": {
+    "workers": 24
+   },
+   "api": null,
+   "notes": "gated repo (HF_TOKEN accepted); Gemma3 KV is large: tp 2, or tp 1 with max_num_seqs <= 12 on 80 GB. Shares a family with the MedGemma judge -> LOJO"
+  },
+  {
+   "arm_id": "huatuogpt-vision-7b-qwen2.5vl",
+   "display": "HuatuoGPT-Vision-7B (Qwen2.5-VL)",
+   "group": "vlm_medical",
+   "provider": "local-vllm",
+   "model": null,
+   "hf_repo": "FreedomIntelligence/HuatuoGPT-Vision-7B-Qwen2.5VL",
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": true,
+   "serve": {
+    "tp": 1,
+    "max_num_seqs": 64,
+    "mm_processor_kwargs": {
+     "max_pixels": 1003520
+    }
+   },
+   "client": {
+    "workers": 48
+   },
+   "api": null,
+   "notes": "Qwen2.5-VL build of HuatuoGPT-Vision (the original 7B is LLaVA-style custom code). config.json unverifiable offline: serve.py smoke gates it"
+  },
+  {
+   "arm_id": "huatuogpt-vision-34b",
+   "display": "HuatuoGPT-Vision-34B",
+   "group": "vlm_medical",
+   "provider": "local-vllm",
+   "model": null,
+   "hf_repo": "FreedomIntelligence/HuatuoGPT-Vision-34B-hf",
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": true,
+   "serve": {
+    "tp": 2,
+    "max_num_seqs": 32,
+    "min_vram_gb": 160
+   },
+   "client": {
+    "workers": 24
+   },
+   "api": null,
+   "notes": "the -hf repo is the vLLM-compatible LLaVA build (Yi-1.5-34B base); the plain HuatuoGPT-Vision-34B repo is custom code — never serve it. tp 2 on 80 GB class, tp 1 on >=141 GB. serve.py smoke gates the chat template"
+  },
+  {
+   "arm_id": "lingshu-32b",
+   "display": "Lingshu-32B (medical)",
+   "group": "vlm_medical",
+   "provider": "local-vllm",
+   "model": null,
+   "hf_repo": "lingshu-medical-mllm/Lingshu-32B",
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": true,
+   "serve": {
+    "tp": 2,
+    "max_num_seqs": 48,
+    "mm_processor_kwargs": {
+     "max_pixels": 1003520
+    },
+    "min_vram_gb": 160
+   },
+   "client": {
+    "workers": 32
+   },
+   "api": null,
+   "notes": "Qwen2.5-VL-32B-based medical generalist (12+ imaging modalities). tp 2 on 80 GB class, tp 1 on >=141 GB"
+  },
+  {
+   "arm_id": "gemma-4-31b-it",
+   "display": "Gemma-4-31B-it",
+   "group": "vlm_open",
+   "provider": "local-vllm",
+   "model": null,
+   "hf_repo": "google/gemma-4-31B-it",
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": true,
+   "serve": {
+    "tp": 2,
+    "max_num_seqs": 32,
+    "min_vram_gb": 160,
+    "image": "vllm/vllm-openai:nightly",
+    "reasoning_parser": "gemma4"
+   },
+   "client": {
+    "workers": 24
+   },
+   "api": null,
+   "notes": "gated repo (HF_TOKEN). Needs the nightly/latest vLLM image — 0.27.1 dies on transformers-5.15 per-layer head_dim (same as the gemma-4-26b judge box). reasoning-parser gemma4 keeps the thinking channel out of message.content. Known vLLM character-duplication report on this model: smoke before a pass. tp 2 on 80 GB class, tp 1 on >=141 GB"
+  },
+  {
+   "arm_id": "qwen2.5-vl-7b-instruct",
+   "display": "Qwen2.5-VL-7B-Instruct",
+   "group": "vlm_base_of_medical",
+   "provider": "local-vllm",
+   "model": null,
+   "hf_repo": "Qwen/Qwen2.5-VL-7B-Instruct",
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": true,
+   "serve": {
+    "tp": 1,
+    "max_num_seqs": 64,
+    "mm_processor_kwargs": {
+     "max_pixels": 1003520
+    }
+   },
+   "client": {
+    "workers": 48
+   },
+   "api": null,
+   "notes": "un-finetuned base of HuatuoGPT-Vision-7B-Qwen2.5VL"
+  },
+  {
+   "arm_id": "gemma-3-27b-it",
+   "display": "Gemma-3-27B-it",
+   "group": "vlm_base_of_medical",
+   "provider": "local-vllm",
+   "model": null,
+   "hf_repo": "google/gemma-3-27b-it",
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": true,
+   "serve": {
+    "tp": 2,
+    "max_num_seqs": 32,
+    "min_vram_gb": 160
+   },
+   "client": {
+    "workers": 24
+   },
+   "api": null,
+   "notes": "un-finetuned base of MedGemma-27B (not a judge: no conflict)"
+  },
+  {
+   "arm_id": "qwen2.5-vl-72b-instruct",
+   "display": "Qwen2.5-VL-72B-Instruct",
+   "group": "vlm_large",
+   "provider": "local-vllm",
+   "model": null,
+   "hf_repo": "Qwen/Qwen2.5-VL-72B-Instruct",
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": false,
+   "serve": {
+    "tp": 4,
+    "max_num_seqs": 32,
+    "mm_processor_kwargs": {
+     "max_pixels": 1003520
+    },
+    "min_vram_gb": 320
+   },
+   "client": {
+    "workers": 24
+   },
+   "api": null,
+   "notes": "tp 4 on 80 GB class, tp 2 on >=141 GB. Enable when the box is there"
+  },
+  {
+   "arm_id": "qwen3-vl-235b-a22b-instruct-fp8",
+   "display": "Qwen3-VL-235B-A22B-Instruct (FP8)",
+   "group": "vlm_large",
+   "provider": "local-vllm",
+   "model": null,
+   "hf_repo": "Qwen/Qwen3-VL-235B-A22B-Instruct-FP8",
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": false,
+   "serve": {
+    "tp": 4,
+    "max_num_seqs": 32,
+    "mm_processor_kwargs": {
+     "max_pixels": 1003520
+    },
+    "min_vram_gb": 480,
+    "quantization": "fp8"
+   },
+   "client": {
+    "workers": 32
+   },
+   "api": null,
+   "notes": "FP8 checkpoint: H100/H200/B300 only (not A100). tp 4 on 141+ GB cards, tp 8 on 80 GB"
+  },
+  {
+   "arm_id": "gpt-5-chat-latest",
+   "display": "GPT-5 Chat",
+   "group": "api",
+   "provider": "openai",
+   "model": "gpt-5-chat-latest",
+   "hf_repo": null,
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": false,
+   "serve": {},
+   "client": {
+    "workers": 24,
+    "extra_body": {
+     "temperature": 0.7
+    }
+   },
+   "api": {
+    "base_url": null,
+    "api_key_env": "OPENAI_API_KEY",
+    "price_per_1m": {
+     "input": 1.25,
+     "cached_input": 0.125,
+     "output": 10.0
+    },
+    "est_cost_per_episode_usd": 0.25
+   },
+   "notes": "DISABLED 2026-08-27 (Amber: the API arm is gpt-4.1-mini only). sp_consult skips the top-level temperature for gpt-5*; the arm's 0.7 rides in extra_body (smoke-verified before a pass)"
+  },
+  {
+   "arm_id": "gpt-5-mini",
+   "display": "GPT-5 mini",
+   "group": "api",
+   "provider": "openai",
+   "model": "gpt-5-mini",
+   "hf_repo": null,
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": false,
+   "serve": {},
+   "client": {
+    "workers": 24,
+    "extra_body": {
+     "reasoning_effort": "low"
+    }
+   },
+   "api": {
+    "base_url": null,
+    "api_key_env": "OPENAI_API_KEY",
+    "price_per_1m": {
+     "input": 0.25,
+     "cached_input": 0.025,
+     "output": 2.0
+    },
+    "est_cost_per_episode_usd": 0.05
+   },
+   "notes": "DISABLED 2026-08-27 (Amber: the API arm is gpt-4.1-mini only). reasoning model: max_completion_tokens (4000, frozen) includes reasoning tokens -> reasoning_effort low"
+  },
+  {
+   "arm_id": "gpt-5",
+   "display": "GPT-5",
+   "group": "api",
+   "provider": "openai",
+   "model": "gpt-5",
+   "hf_repo": null,
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": false,
+   "serve": {},
+   "client": {
+    "workers": 16,
+    "extra_body": {
+     "reasoning_effort": "low"
+    }
+   },
+   "api": {
+    "base_url": null,
+    "api_key_env": "OPENAI_API_KEY",
+    "price_per_1m": {
+     "input": 1.25,
+     "cached_input": 0.125,
+     "output": 10.0
+    },
+    "est_cost_per_episode_usd": 0.4
+   },
+   "notes": "disabled by default (cost); enable for the frontier row"
+  },
+  {
+   "arm_id": "gpt-4.1",
+   "display": "GPT-4.1",
+   "group": "api",
+   "provider": "openai",
+   "model": "gpt-4.1",
+   "hf_repo": null,
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": false,
+   "serve": {},
+   "client": {
+    "workers": 24
+   },
+   "api": {
+    "base_url": null,
+    "api_key_env": "OPENAI_API_KEY",
+    "price_per_1m": {
+     "input": 2.0,
+     "cached_input": 0.5,
+     "output": 8.0
+    },
+    "est_cost_per_episode_usd": 0.25
+   },
+   "notes": "disabled by default"
+  },
+  {
+   "arm_id": "gpt-4o",
+   "display": "GPT-4o",
+   "group": "api",
+   "provider": "openai",
+   "model": "gpt-4o",
+   "hf_repo": null,
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": false,
+   "serve": {},
+   "client": {
+    "workers": 24
+   },
+   "api": {
+    "base_url": null,
+    "api_key_env": "OPENAI_API_KEY",
+    "price_per_1m": {
+     "input": 2.5,
+     "cached_input": 1.25,
+     "output": 10.0
+    },
+    "est_cost_per_episode_usd": 0.3
+   },
+   "notes": "master plan left gpt-4o's re-admission OPEN; disabled until decided"
+  },
+  {
+   "arm_id": "claude-sonnet-5",
+   "display": "Claude Sonnet 5",
+   "group": "api",
+   "provider": "anthropic-compat",
+   "model": "claude-sonnet-5",
+   "hf_repo": null,
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": "claude-sonnet-5",
+   "enabled": false,
+   "serve": {},
+   "client": {
+    "workers": 16,
+    "seed_supported": false
+   },
+   "api": {
+    "base_url": "https://api.anthropic.com/v1/",
+    "api_key_env": "ANTHROPIC_API_KEY",
+    "price_per_1m": {
+     "input": 3.0,
+     "cached_input": 0.3,
+     "output": 15.0
+    },
+    "est_cost_per_episode_usd": 0.45
+   },
+   "notes": "DISABLED 2026-08-27 (Amber: the API arm is gpt-4.1-mini only). OpenAI-compatible layer: image_url + max_completion_tokens supported, seed/service_tier ignored, no automatic prompt caching. Panel judge -> LOJO. Prices unverified: check the pricing page before a pass"
+  },
+  {
+   "arm_id": "qwen3-vl-235b-a22b-instruct-openrouter",
+   "display": "Qwen3-VL-235B-A22B-Instruct (OpenRouter)",
+   "group": "vlm_large",
+   "provider": "openrouter",
+   "model": "qwen/qwen3-vl-235b-a22b-instruct",
+   "hf_repo": null,
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": false,
+   "serve": {},
+   "client": {
+    "workers": 16
+   },
+   "api": {
+    "base_url": "https://openrouter.ai/api/v1",
+    "api_key_env": "OR_API_KEY",
+    "price_per_1m": null,
+    "est_cost_per_episode_usd": null
+   },
+   "notes": "the hosted alternative to serving the 235B yourself; fill in the price before enabling"
+  },
+  {
+   "arm_id": "trustmed-qwen3-vl-2b-sft-seed1",
+   "display": "TrustMed Qwen3-VL-2B SFT (seed 1)",
+   "group": "ours",
+   "provider": "local-vllm",
+   "model": null,
+   "hf_repo": "${TRUSTMED_SFT_HF_REPO}",
+   "local_path": "${TRUSTMED_MODELS_DIR}/TrustMed-Qwen3-VL-2B-SFT-seed1",
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": true,
+   "serve": {
+    "tp": 1,
+    "dp": 2,
+    "max_num_seqs": 128,
+    "mm_processor_kwargs": {
+     "max_pixels": 1003520
+    },
+    "min_vram_gb": 24
+   },
+   "client": {
+    "workers": 96
+   },
+   "api": null,
+   "notes": "set TRUSTMED_MODELS_DIR (host: D:/TrustMed-RL/models) or TRUSTMED_SFT_HF_REPO (private repo) in the environment; the handle never goes in this file"
+  },
+  {
+   "arm_id": "qwen3-vl-2b-instruct",
+   "display": "Qwen3-VL-2B-Instruct",
+   "group": "ours",
+   "provider": "local-vllm",
+   "model": null,
+   "hf_repo": "Qwen/Qwen3-VL-2B-Instruct",
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": true,
+   "serve": {
+    "tp": 1,
+    "dp": 2,
+    "max_num_seqs": 128,
+    "mm_processor_kwargs": {
+     "max_pixels": 1003520
+    },
+    "min_vram_gb": 24
+   },
+   "client": {
+    "workers": 96
+   },
+   "api": null,
+   "notes": "the un-finetuned control for our 2B SFT"
+  },
+  {
+   "arm_id": "trustmed-qwen3-vl-8b-grpo-seed3",
+   "display": "TrustMed Qwen3-VL-8B SFT+GRPO (seed 3, step 128)",
+   "group": "ours",
+   "provider": "local-vllm",
+   "model": null,
+   "hf_repo": "andyjoecn/TrustMed-RL-grpo-seed3-Qwen3VL-8B",
+   "local_path": "/workspace/models/grpo-seed3/global_step_128",
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": true,
+   "serve": {
+    "tp": 1,
+    "max_num_seqs": 128,
+    "mm_processor_kwargs": {
+     "max_pixels": 1003520
+    },
+    "extra_args": [
+     "--max-num-batched-tokens",
+     "16384"
+    ]
+   },
+   "client": {
+    "workers": 96
+   },
+   "api": null,
+   "notes": "2026-09-07: public HF repo carries global_step_{32,64,96,128}/ subfolders (merged bf16, verl full256 GRPO run, seed 3; trainer died after step 128 -> 128 is the last retained AND the best val/sp_consult/test_score). Download the subfolder to local_path on the box (vllm cannot point at a subfolder of a hub repo). Base = andyjoecn/TrustMed-SFT-seed1-Qwen3VL-8B"
+  },
+  {
+   "arm_id": "trustmed-qwen3-vl-8b-gigpo-seed3",
+   "display": "TrustMed Qwen3-VL-8B SFT+GiGPO (seed 3, step 192)",
+   "group": "ours",
+   "provider": "local-vllm",
+   "model": null,
+   "hf_repo": "andyjoecn/TrustMed-RL-gigpo-seed3-Qwen3VL-8B",
+   "local_path": "/workspace/models/gigpo-seed3/global_step_192",
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": true,
+   "serve": {
+    "tp": 1,
+    "max_num_seqs": 128,
+    "mm_processor_kwargs": {
+     "max_pixels": 1003520
+    },
+    "extra_args": [
+     "--max-num-batched-tokens",
+     "16384"
+    ]
+   },
+   "client": {
+    "workers": 96
+   },
+   "api": null,
+   "notes": "2026-09-07: public HF repo carries global_step_{32,...,192}/ subfolders (merged bf16, verl full256 GiGPO run, seed 3; supervisor stopped at 224 'plateau confirmed'; 192 is the last retained AND the best val/sp_consult/test_score). Download the subfolder to local_path on the box. Base = andyjoecn/TrustMed-SFT-seed1-Qwen3VL-8B"
+  },
+  {
+   "arm_id": "trustmed-qwen3-vl-8b-sft",
+   "display": "TrustMed Qwen3-VL-8B SFT",
+   "group": "ours",
+   "provider": "local-vllm",
+   "model": null,
+   "hf_repo": null,
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": false,
+   "serve": {
+    "tp": 1,
+    "max_num_seqs": 64,
+    "mm_processor_kwargs": {
+     "max_pixels": 1003520
+    }
+   },
+   "client": {
+    "workers": 48
+   },
+   "api": null,
+   "notes": "placeholder: checkpoint does not exist yet"
+  },
+  {
+   "arm_id": "trustmed-qwen3-vl-8b-gigpo",
+   "display": "TrustMed Qwen3-VL-8B SFT+GiGPO",
+   "group": "ours",
+   "provider": "local-vllm",
+   "model": null,
+   "hf_repo": null,
+   "local_path": null,
+   "revision": null,
+   "modality": "vision",
+   "judge_conflict": null,
+   "enabled": false,
+   "serve": {
+    "tp": 1,
+    "max_num_seqs": 64,
+    "mm_processor_kwargs": {
+     "max_pixels": 1003520
+    }
+   },
+   "client": {
+    "workers": 48
+   },
+   "api": null,
+   "notes": "placeholder: checkpoint does not exist yet"
+  }
+ ]
+}

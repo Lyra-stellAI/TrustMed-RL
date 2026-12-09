@@ -1,0 +1,4 @@
+Arm,Asks,Workup turns,Total turns,Orders,PE,Consults,Searches,Search %,Wall s,Doctor tok in (k),Doctor tok out (k),$ / episode,Invalid turns,Retries+fallbacks,Crop %
+Base VLM,3.0,4.0,5.0,2.0,0.0,1.0,1.0,100.0,100,2.0,0.2,n/a,0,0,50.0
+Sonnet,3.0,4.0,5.0,2.0,0.0,1.0,1.0,100.0,100,2.0,0.2,0.0079,0,0,50.0
+Weak VLM,3.0,4.0,5.0,2.0,0.0,1.0,1.0,100.0,100,2.0,0.2,n/a,0,0,50.0

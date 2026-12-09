@@ -1,0 +1,4 @@
+ICLR_Submission/**/*.sh text eol=lf
+ICLR_Submission/GRPO/launch/**/*.env text eol=lf
+ICLR_Submission/Eval/runs/Trustmed-RL-v2/code_a4/** -text
+ICLR_Submission/Eval/runs/Trustmed-RL-v2/runs/testset_1519_sol_a4/prompts/** -text

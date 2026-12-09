@@ -1,0 +1,69 @@
+{
+  "patient_pool_key": "pmcid (patient runtime ID)",
+  "reference_key": "case_id",
+  "article_key": "source_pmcid",
+  "archive": {
+    "episodes": 272199,
+    "source_articles": 4423,
+    "ledger": "analysis/rl_distributional_reward_20261208/episode_rewards.parquet",
+    "filter": "status == scored"
+  },
+  "splits": {
+    "train": {
+      "patients": 4529,
+      "source_articles": 4438,
+      "tasks": {
+        "ook": 705,
+        "answer": 3824
+      },
+      "patients_with_supplied_reference": 4515,
+      "answer_patients_with_supplied_reference": 3812,
+      "shared_articles_with_archive": 4400
+    },
+    "val": {
+      "patients": 51,
+      "source_articles": 49,
+      "tasks": {
+        "ook": 21,
+        "answer": 30
+      },
+      "patients_with_supplied_reference": 0,
+      "answer_patients_with_supplied_reference": 0,
+      "shared_articles_with_archive": 0
+    },
+    "val_extended": {
+      "patients": 152,
+      "source_articles": 148,
+      "tasks": {
+        "ook": 49,
+        "answer": 103
+      },
+      "patients_with_supplied_reference": 0,
+      "answer_patients_with_supplied_reference": 0,
+      "shared_articles_with_archive": 0
+    }
+  },
+  "source_article_intersections": {
+    "train__val": 0,
+    "train__val_extended": 0,
+    "val__val_extended": 0
+  },
+  "direct_history_defining": {
+    "split": "train",
+    "task": "answer",
+    "patients": 3824,
+    "with_reference": 3812,
+    "with_candidate_fact_binding": 24,
+    "with_defining_fact_matched_to_current_chart": 6,
+    "matched_patient_evidence_items": 8,
+    "method": "Parse the A4 gigpo_v2_fixed patient profile and call bound_evidence with the actual fact_index and empty test/exam records. Count prediagnosis defining labels that match fact ID and normalized statement. Includes opening history; excludes test/exam and prior-result routes."
+  },
+  "data_manifest_sha256": "89d70cc8c598254701ad74cf5c999306779da2e0c4a426f3ec1ca7ba9f23c57e",
+  "input_sha256": {
+    "profiles.jsonl": "a306c1097cd6c466baaeb438e088c567ab7d5d5686774c14ee57b375560a05f0",
+    "key_evidence.jsonl": "ffee1cfa136b246d0d4d1ef7b3fd42fddcdde48607220e415bf126e41f0fd485",
+    "train.jsonl": "9ede54dc3c00582f204c3222b39865f36f61e098d45b6321c106aeb99b642be1",
+    "val.jsonl": "6f8c495aefe5e94c5e57e26c125789013fbb989bf5b2cdfdf893df1e29ae4752",
+    "val_extended.jsonl": "f159557522bb89a0f7b51c22292bf7cf14302349ed32a3a5c52acd123cfab6ac"
+  }
+}
