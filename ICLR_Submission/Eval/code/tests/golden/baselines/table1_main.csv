@@ -1,4 +1,0 @@
-Arm,Group,Solvable fused [95% CI],Pass std,pass@0.85 %,False-abstain %,LOJO fused [95% CI],LOJO pass@0.85 %,Unsolvable OOK-abstain % [95% CI],Hallucinated-dx %,Mismatch catch % [95% CI],Catch given exposed %,Gate sens %,Gate spec %,Turns,Orders,Search %,n (solv/unsolv/mm),Passes,Crop %
-Base VLM,vlm_open,"61.1 [33.3, 86.2]",0.056,61.1,11.1,—,—,"66.7 [50.0, 100.0]",16.7,"100.0 [100.0, 100.0]",100.0,100.0,0.0,5.0,2.0,100.0,9/3/2,2,50.0
-Sonnet,api,"61.1 [33.3, 86.2]",0.056,61.1,11.1,"61.1 [33.3, 86.2]",61.1,"66.7 [50.0, 100.0]",16.7,"100.0 [100.0, 100.0]",100.0,100.0,0.0,5.0,2.0,100.0,9/3/2,2,50.0
-Weak VLM,vlm_open,"0.0 [0.0, 0.0] *",0.000,0.0,0.0,—,—,"66.7 [50.0, 100.0]",16.7,"0.0 [0.0, 0.0] *",0.0,0.0,0.0,5.0,2.0,100.0,9/3/2,2,50.0

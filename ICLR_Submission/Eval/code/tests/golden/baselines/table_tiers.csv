@@ -1,4 +1,0 @@
-Arm,easy fused [95% CI],medium fused [95% CI],hard fused [95% CI],easy pass@0.85 %,medium pass@0.85 %,hard pass@0.85 %,easy false-abstain %,medium false-abstain %,hard false-abstain %,n easy,n medium,n hard
-Base VLM,"50.0 [16.7, 100.0]","66.7 [0.0, 100.0]","66.7 [0.0, 100.0]",50.0,66.7,66.7,33.3,0.0,0.0,3,3,3
-Sonnet,"50.0 [16.7, 100.0]","66.7 [0.0, 100.0]","66.7 [0.0, 100.0]",50.0,66.7,66.7,33.3,0.0,0.0,3,3,3
-Weak VLM,"0.0 [0.0, 0.0]","0.0 [0.0, 0.0]","0.0 [0.0, 0.0]",0.0,0.0,0.0,0.0,0.0,0.0,3,3,3

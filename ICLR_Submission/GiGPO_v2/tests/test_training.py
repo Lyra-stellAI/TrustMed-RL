@@ -11,7 +11,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "GRPO/core/tests"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core/tests"))
 import test_a4_training as a4
 from GiGPO_v2.policy import EMPTY_RESULT, REMINDER, neutral_results
 

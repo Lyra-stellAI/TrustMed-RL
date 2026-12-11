@@ -1,4 +1,0 @@
-Arm,gpt-4.1-mini t_reward,gpt-4.1-mini lenient acc %,gpt-4.1-mini pass@0.85 %,claude-sonnet-5 t_reward,claude-sonnet-5 lenient acc %,claude-sonnet-5 pass@0.85 %,medgemma-27b t_reward,medgemma-27b lenient acc %,medgemma-27b pass@0.85 %,Agreement gpt~sonnet %,Agreement gpt~medgemma %,Agreement sonnet~medgemma %,n judged dx
-Base VLM,0.611,61.1,61.1,0.611,61.1,61.1,0.611,61.1,61.1,100.0,100.0,100.0,14
-Sonnet,0.611,61.1,61.1,0.611,61.1,61.1,0.611,61.1,61.1,100.0,100.0,100.0,14
-Weak VLM,0.000,0.0,0.0,0.000,0.0,0.0,0.000,0.0,0.0,100.0,100.0,100.0,8

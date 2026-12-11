@@ -1,5 +1,0 @@
-Arm,Full fused [95% CI],Rank (full),w/o gpt-4.1-mini fused [95% CI],w/o claude-sonnet-5 fused [95% CI],w/o medgemma-27b fused [95% CI],Rank w/o gpt-4.1-mini,Rank w/o claude-sonnet-5,Rank w/o medgemma-27b
-Base VLM,"61.1 [33.3, 86.2]",1,n/a,"61.1 [33.3, 86.2]","61.1 [33.3, 86.2]",1,1,1
-Sonnet,"61.1 [33.3, 86.2]",2,n/a,"61.1 [33.3, 86.2]","61.1 [33.3, 86.2]",2,2,2
-Weak VLM,"0.0 [0.0, 0.0]",3,n/a,"0.0 [0.0, 0.0]","0.0 [0.0, 0.0]",3,3,3
-Kendall tau vs full ranking,,,,,,1.0,1.0,1.0

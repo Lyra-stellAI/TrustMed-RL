@@ -142,7 +142,7 @@ class PublicPolicy:
             return f"<information>{EMPTY_RESULT}</information>"
         if result.get("evidence_text"):
             return result["evidence_text"]
-        from GRPO.search.medical_search.execution import format_evidence_prompt
+        from .search.medical_search.execution import format_evidence_prompt
         return f"<information>\n{format_evidence_prompt(documents)}\n</information>"
 
     def __init__(self, mode, test_menu, exam_cap):

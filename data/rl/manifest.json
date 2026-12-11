@@ -1,0 +1,381 @@
+{
+  "files": {
+    "key_evidence.parquet": {
+      "bytes": 1076577,
+      "rows": 4952,
+      "sha256": "eea2acfbe41164c5eee71b5bc98a513e21bf1c5bb1272dc718e1806b0bb9efa4"
+    },
+    "media/media-0000.parquet": {
+      "bytes": 65925262,
+      "rows": 846,
+      "sha256": "fd7b0442031ddacf9b7d6e91160765053184f19e73f24b43cb76e193f5b6d591"
+    },
+    "media/media-0001.parquet": {
+      "bytes": 65975464,
+      "rows": 648,
+      "sha256": "b3bcd66175aa4ed2ea32e062315951fc9013cad1dd93ca19bf75a5c37bf8a021"
+    },
+    "media/media-0002.parquet": {
+      "bytes": 63478213,
+      "rows": 652,
+      "sha256": "fa161f7fd3280eb676fd480dc9fbef13e2708f47f539f43d8d2d4766d1f630ac"
+    },
+    "media/media-0003.parquet": {
+      "bytes": 60362329,
+      "rows": 608,
+      "sha256": "4a0e51da60a5935e3301d295ff7f004d91bb835a48e49b11e6b7b94c371b397d"
+    },
+    "media/media-0004.parquet": {
+      "bytes": 64167829,
+      "rows": 632,
+      "sha256": "ca05da5f600665bbed6dd336539ed1901e26c6c50741ac63dcea936d61f65a8c"
+    },
+    "media/media-0005.parquet": {
+      "bytes": 62803696,
+      "rows": 625,
+      "sha256": "0fa2be673725af11d84bdb14fd7acffb2b96315aac9f74c81c984e4966165e0a"
+    },
+    "media/media-0006.parquet": {
+      "bytes": 59395510,
+      "rows": 706,
+      "sha256": "2dc3f0c6c432ecc4370e02e907200383fbbbc08de803dbdbcd510b3a67e152ed"
+    },
+    "media/media-0007.parquet": {
+      "bytes": 57611897,
+      "rows": 678,
+      "sha256": "ac5b2f5fdb9c7f59495996506f5d2d46fe5244c903e65796ab48249fd3f6eee3"
+    },
+    "media/media-0008.parquet": {
+      "bytes": 57542974,
+      "rows": 677,
+      "sha256": "d5e2e007a1eab36f651afe2396055deae47d22af6f2cc6dc3e14e24ad5585d6c"
+    },
+    "media/media-0009.parquet": {
+      "bytes": 55836062,
+      "rows": 652,
+      "sha256": "012f246836bbcd49a2e0a048c34b1f90fad65400b279d7df6f0dedd4be7eab9c"
+    },
+    "media/media-0010.parquet": {
+      "bytes": 61861885,
+      "rows": 778,
+      "sha256": "ec984e0b1ec7009a94fe08e7f2b4dfcfff14b65f61baf3e1637f7d85c3553482"
+    },
+    "media/media-0011.parquet": {
+      "bytes": 59902517,
+      "rows": 668,
+      "sha256": "05b2d1bc6f4342aaf88ba91fa0a30a7211b7db5af6b59137fe66e598c7d52adc"
+    },
+    "media/media-0012.parquet": {
+      "bytes": 52597043,
+      "rows": 618,
+      "sha256": "ebb1d4dff8e4a738bf139f4b86baf15c168bc230bddaf63ef950843521859aa2"
+    },
+    "media/media-0013.parquet": {
+      "bytes": 51424449,
+      "rows": 645,
+      "sha256": "2fad0cb97ccadb404909286172fb0cc97a1f42886705a80ae5b2fbb2a8b6233b"
+    },
+    "media/media-0014.parquet": {
+      "bytes": 58449056,
+      "rows": 682,
+      "sha256": "8899579f25c2767d3b77d4cd4730d3e5a750af72e74df7c768772bc5cec109aa"
+    },
+    "media/media-0015.parquet": {
+      "bytes": 58072097,
+      "rows": 715,
+      "sha256": "fe0310061dfb0843bef5e3c3e18855fe5000c24301cd29e210861aa98653d7c8"
+    },
+    "media/media-0016.parquet": {
+      "bytes": 58904481,
+      "rows": 687,
+      "sha256": "b1408c1f8d8fbf98e046d9634e28b4f17c19bce980a663d8ad90c5b6a6206abb"
+    },
+    "media/media-0017.parquet": {
+      "bytes": 58442680,
+      "rows": 727,
+      "sha256": "fb8a4cbc6e6ad6c3fe106e50ec248563370e851c4d3fcade89dd6dcebf78fe97"
+    },
+    "media/media-0018.parquet": {
+      "bytes": 54048399,
+      "rows": 680,
+      "sha256": "96b181111c86582d70c1ecaa4e0e6aa046ecf5e735313a1578c808084ebbe685"
+    },
+    "media/media-0019.parquet": {
+      "bytes": 57989332,
+      "rows": 807,
+      "sha256": "e84210fff67dbfe5c5924846e8c3351448304dccb4e734cb1cd88dd64f76a3a4"
+    },
+    "media/media-0020.parquet": {
+      "bytes": 60239288,
+      "rows": 772,
+      "sha256": "a1884f9e5d4399d92f7cd3bb66478715b10edfe41c3ba089654c867dfd224ba2"
+    },
+    "media/media-0021.parquet": {
+      "bytes": 60570128,
+      "rows": 807,
+      "sha256": "19187c4ae495ba8a77487ec5e5d05289f1d7009bbc8c813ac92a8368880f2629"
+    },
+    "media/media-0022.parquet": {
+      "bytes": 57801866,
+      "rows": 715,
+      "sha256": "59ac75d4067202b38d42bbc884ce257839a346839ea4ec05c9486a4516c16b02"
+    },
+    "media/media-0023.parquet": {
+      "bytes": 60075704,
+      "rows": 820,
+      "sha256": "7a0f8e0fc2622f34c32dd1074dee288c9521eac11430cf65f040db6ebd812dd2"
+    },
+    "media/media-0024.parquet": {
+      "bytes": 54932683,
+      "rows": 817,
+      "sha256": "85c74f416b1dec8d4554dfbf3a4e6d9b121451b5024e1cfe2fd02e028767bf0e"
+    },
+    "media/media-0025.parquet": {
+      "bytes": 60924097,
+      "rows": 771,
+      "sha256": "596fdf210ceb4ac5e63768f51081c53ca776b1037ade9b3e89ca5b0fac73691a"
+    },
+    "media/media-0026.parquet": {
+      "bytes": 60055145,
+      "rows": 829,
+      "sha256": "1469ed3e4cafc4c15729ef0c94bd6feefbf0cbe88e0f12bb6ebbf8333aa5df6b"
+    },
+    "media/media-0027.parquet": {
+      "bytes": 54119046,
+      "rows": 762,
+      "sha256": "1ccc64287b4d64add49e321f7917ce0a30930c211828c7f9360b0d49bfa5ff1b"
+    },
+    "media/media-0028.parquet": {
+      "bytes": 62654894,
+      "rows": 850,
+      "sha256": "ecd933c9b8b84b6a0e800ca2cd9f2d48a7c7bf72e7ca573dcdc5e9dafa49c8e7"
+    },
+    "media/media-0029.parquet": {
+      "bytes": 59742004,
+      "rows": 757,
+      "sha256": "06cd0c3a9014680d3ce7f65ab8bc7a08537e92890bb2f25a04e6551649c16150"
+    },
+    "media/media-0030.parquet": {
+      "bytes": 57789170,
+      "rows": 747,
+      "sha256": "58490c07a72ce8977ad388f3981a5d5a335f0f99615e55894f2313272193955c"
+    },
+    "media/media-0031.parquet": {
+      "bytes": 59582645,
+      "rows": 786,
+      "sha256": "45c6c4592725e8295681661ac9c0022e191bfb755b65d327dc568cfde46f0bee"
+    },
+    "media/media-0032.parquet": {
+      "bytes": 59947065,
+      "rows": 781,
+      "sha256": "ddd26d7df93eafc71a38928b5d50ae10eed900c15dc688b774a9768f260a7ec9"
+    },
+    "media/media-0033.parquet": {
+      "bytes": 59999691,
+      "rows": 721,
+      "sha256": "b2f4c140ef18bdd3af89a5268466d3223939555a66add66aeb6bede140701ae5"
+    },
+    "media/media-0034.parquet": {
+      "bytes": 61295976,
+      "rows": 746,
+      "sha256": "bc35ba9984c622beef221b4ebb4b462126daeafd9b86868fdefe905193dffd74"
+    },
+    "media/media-0035.parquet": {
+      "bytes": 59756625,
+      "rows": 684,
+      "sha256": "2e5c5a59318779e7c0890e2cdb64e06f6195633e7eed34efcd0a97bef7eade48"
+    },
+    "media/media-0036.parquet": {
+      "bytes": 775789,
+      "rows": 7,
+      "sha256": "97e0c5ec8ddae60a1e5e5e852e474ef12b01f322fb9422cf0bd9a47d772a15b7"
+    },
+    "panel_assets.parquet": {
+      "bytes": 1490675,
+      "rows": 25575,
+      "sha256": "3b3194d4246155ef612aeb0c03e126ef7d167a9de7c8d1dec32bfaada0e73070"
+    },
+    "train.parquet": {
+      "bytes": 22448636,
+      "rows": 4529,
+      "sha256": "5245f45c766ca6a2da0e4ccfc0c88e867dba07e3bbcbf6843c23e7eefbbc665e"
+    },
+    "val.parquet": {
+      "bytes": 546464,
+      "rows": 122,
+      "sha256": "39ddc7ca1987f41e2c06bc6551fd4dc5fac48ed23c2835bbbb39198be972701b"
+    },
+    "val_extended.parquet": {
+      "bytes": 1456743,
+      "rows": 315,
+      "sha256": "17d51e3638db2e384dc67acc23aed5c02b963f849633dad67a9efd5be8c383c2"
+    }
+  },
+  "format": "trustmed-gigpo-v2-parquet/1",
+  "media_objects": 26103,
+  "media_shards": [
+    "media/media-0000.parquet",
+    "media/media-0001.parquet",
+    "media/media-0002.parquet",
+    "media/media-0003.parquet",
+    "media/media-0004.parquet",
+    "media/media-0005.parquet",
+    "media/media-0006.parquet",
+    "media/media-0007.parquet",
+    "media/media-0008.parquet",
+    "media/media-0009.parquet",
+    "media/media-0010.parquet",
+    "media/media-0011.parquet",
+    "media/media-0012.parquet",
+    "media/media-0013.parquet",
+    "media/media-0014.parquet",
+    "media/media-0015.parquet",
+    "media/media-0016.parquet",
+    "media/media-0017.parquet",
+    "media/media-0018.parquet",
+    "media/media-0019.parquet",
+    "media/media-0020.parquet",
+    "media/media-0021.parquet",
+    "media/media-0022.parquet",
+    "media/media-0023.parquet",
+    "media/media-0024.parquet",
+    "media/media-0025.parquet",
+    "media/media-0026.parquet",
+    "media/media-0027.parquet",
+    "media/media-0028.parquet",
+    "media/media-0029.parquet",
+    "media/media-0030.parquet",
+    "media/media-0031.parquet",
+    "media/media-0032.parquet",
+    "media/media-0033.parquet",
+    "media/media-0034.parquet",
+    "media/media-0035.parquet",
+    "media/media-0036.parquet"
+  ],
+  "source_files": {
+    "sources/media_index.jsonl": {
+      "bytes": 6641774,
+      "sha256": "c0d4ea6ba1912e2326d9ed43a9b5fb58f4ecbd829d266db58b0900259a5ff5dd"
+    },
+    "sources/panel_assets.parquet": {
+      "bytes": 1490675,
+      "sha256": "3b3194d4246155ef612aeb0c03e126ef7d167a9de7c8d1dec32bfaada0e73070"
+    }
+  },
+  "splits": {
+    "train": {
+      "articles": 4438,
+      "extraction_runs": {
+        "extraction_v2_sol_rl_train_remaining_20261208": 2501,
+        "extraction_v2_terra_rl_opd_20261126": 2028
+      },
+      "extractors": {
+        "gpt-6.1-terra": 2028,
+        "gpt-6.2-sol": 2501
+      },
+      "patients": 4529,
+      "scoring_references": 4515,
+      "tasks": {
+        "answer": 3824,
+        "ook": 705
+      }
+    },
+    "val": {
+      "articles": 120,
+      "extraction_runs": {
+        "extraction_v2_terra_rl_opd_20261126": 51,
+        "terra_20261209_rl_val": 71
+      },
+      "extractors": {
+        "gpt-6.1-terra": 122
+      },
+      "patients": 122,
+      "scoring_references": 122,
+      "tasks": {
+        "answer": 93,
+        "ook": 29
+      }
+    },
+    "val_extended": {
+      "articles": 311,
+      "extraction_runs": {
+        "extraction_v2_terra_rl_opd_20261126": 152,
+        "terra_20261209_rl_val_extended": 163
+      },
+      "extractors": {
+        "gpt-6.1-terra": 315
+      },
+      "patients": 315,
+      "scoring_references": 315,
+      "tasks": {
+        "answer": 243,
+        "ook": 72
+      }
+    }
+  },
+  "training": {
+    "format": "a4-training/1",
+    "menu_categories": 82,
+    "patients": {
+      "train": 4529,
+      "val": 122,
+      "val_extended": 315
+    },
+    "references": 4952,
+    "sha256": {
+      "catalog.json": "013bfef528d7e853ca79dc1726efeeec8915b467bb0f9c89c32dd97b654e1c26",
+      "key_evidence.jsonl": "f06f4d6a9871016d5da79004dc00f329b31e5d4dbd13cef8a4f84cccd4b82d51",
+      "profiles.jsonl": "87dfb24c1b3d3511e1ab53892bccf0156d1b5d12c2bb9debab1fc48768a4220a",
+      "runtime/code_a4/ICLR_Submission/Eval/code/batch_gateway.py": "e1cd163129417a3afbc483643784d4b1a0d74b5b90261622f28e24438c1f83cc",
+      "runtime/code_a4/ICLR_Submission/Eval/code/hospital_catalog.py": "99d7e903e71da7d55121ed6660063d3e9f7cf9f505471ac22eea30af012a6fb1",
+      "runtime/code_a4/ICLR_Submission/Eval/code/order_catalog.py": "daca6232adb3bb2254f285e614318c7fe65682a08ecb3a373053fb089a9a6113",
+      "runtime/code_a4/ICLR_Submission/Eval/code/sp_consult_baseline.py": "d525c9b8a42f3ed29edf1efbe1198fcd2421d1e06445fba2e4f767c6db74fc87",
+      "runtime/code_a4/ICLR_Submission/Eval/code/staged_consult.py": "a5a315ebf15bb2369b7b82442c04aaa8aa718297b555d75acf9c7f6a9e7281f8",
+      "runtime/code_a4/ICLR_Submission/Eval/runs/staged_hospital_1023/data/coarse_list.csv": "93671ccd54ca84557ec58b7f50c3dd39e1a6f4293328144137cb2fe57346a1f4",
+      "runtime/code_a4/ICLR_Submission/Eval/runs/staged_hospital_1023/data/coarse_readings.csv": "ba3c335b361a55ec979d713d85b2884c8a9525dfd03a01a03316a16af868fde0",
+      "runtime/code_a4/ICLR_Submission/Eval/runs/staged_hospital_1023/nogate_cov_20261204/decision.py": "bb97a03c22f0520ee6eace75e672b6be47a5bf108587a0419d1d1b6a53fce939",
+      "runtime/code_a4/ICLR_Submission/Eval/runs/staged_hospital_1023/nogate_cov_20261204/list_reading.py": "65769c4dde1850438661fbb6db1db0de45ef1e29aade1ac06eaa25616ee1e570",
+      "runtime/code_a4/ICLR_Submission/Eval/runs/staged_hospital_1023/nogate_cov_20261204/na_wording.py": "6901e5864664b41d3ff18675f0254c4118b0216708d72c6e702a386f421203a0",
+      "runtime/code_a4/ICLR_Submission/Eval/runs/staged_hospital_1023/nogate_cov_20261204/nogate_run.py": "f91e2e59992a4e3922a371dab08b990d78f1a777ce72ddb938eaedbf3c47dc9e",
+      "runtime/code_a4/ICLR_Submission/Eval/runs/staged_hospital_1023/notebooks/category_only.py": "81f9ecb9aceaf235b759ab6ee84daa713e4911933c3aea81edaf4396ed50cd70",
+      "runtime/code_a4/ICLR_Submission/Eval/runs/staged_hospital_1023/notebooks/stepper.py": "c45e8c90e798108bb2faa6c2109273fbf29572022d36a7176746237c1449ddb8",
+      "runtime/code_a4/ICLR_Submission/Eval/runs/staged_hospital_1023/scripts/run_luna.py": "ba34619bf5cc2f5c0fe93052310b858fce28b97c4bd8158b64835c52df102034",
+      "runtime/code_a4/ICLR_Submission/Eval/runs/staged_hospital_1023/scripts/score_orders.py": "465dda39e20f12c1ce7dbeb580dae1a828ae31d2b83899255dcc873c3c541dac",
+      "runtime/code_a4/ICLR_Submission/Training/order_agent/order_agent.py": "e43e273522137921561a86b44ce934cd6972f67afed025d8b49d2684a9fcde1c",
+      "runtime/code_a4/ICLR_Submission/Training/order_agent/train.py": "f7421e5f16e08fc5426ad9b6c7408e5efa478041c1cfd7680ffdd7b3871e7a04",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/build.py": "07f8fcae10fe17ef63bcbecb6db2448843c56227c13b0065f574ce5a6dc9a54b",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/build_sft_rl.py": "ee1d259d800240ddf3fd98241794e93efbd56dca8ee91c7af3b83d0172ecf2be",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/clinical_catalog.py": "779e19454898c59a8ae4a35acc45197f7eb8d5f33b9aa5bfa2adc0adf2e4b730",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/clinical_test_categories.json": "7981096c0df551f762ab5cc3b5b26d7f173abef809d60ab8c08902e45c0d8e14",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/context_inputs.py": "c99609233566e8bedf744e8f981fc86426a043712c82f84cc23d6c0b4d51005f",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/decision_context.py": "7a4762449f7ca061d2c42583a2d4cc2341c8e596882760e939b6bcfed4a69e16",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/experiment.py": "ba51c52a1f584f5cad45b7419c858bdcb45dcda52441dd670ef2e2a81568b354",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/legacy_order_arguments.json": "fc8070293a0ca2e9f73a056a56a723bbbb6d4b2e3a97a332f418ad871fb86344",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/objective.py": "88d4ca85627f7331b2d66c6e9bf3adee7f4d6ec4fe70466f284af5c6b8aa265d",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/reasoning_data.py": "fe35cfa68f4e49c70e0898fc3f185c511d3734aaafff0b53549e2da6f8172a3b",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/reasoning_labels.py": "2b1efbd985481ac3165a1009e81746669675b7c5d432a8a041bcb78b3466cc1c",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/reasoning_text.py": "1bd375842c767b511a716988abff0834fb9a0c7dd85f4efa256ed40c79defa84",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/rlcd_model.py": "869f7c63fd8adf3325070ad727df4060a6366ff67b789e5f3d1cb21a14467404",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/rlcd_refinement.py": "a9fc92a075e3f68cddd7e78ab60c431b96d8fe5fa1c87e4ea58d563ce8e4d158",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/rsi_learning.py": "5d30de1eb9d001e497accef04de72fc3d6e591484ee5c9f97cf5c62d2e2c4a0f",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/rsi_policy.py": "e77f2475068a93a6d69f4b739f3a9174e6d8ba3df903332d075c7923d04b4a90",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/semantic_mention.py": "a501d6867419470a732231757de82da1f76ea81be410c3df4fbbebf266be42f5",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/semantic_router.py": "b8f4fb5420254e79efa2c127b8a9abebbe8f5904de95f7440d6ebe99d47fcf91",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/semantic_states.py": "09d62c979c4fce26e80769f9853767ceadca4e3530a2838297bc078f218f70eb",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/skip_legacy_categories.tsv": "0dd82db3de44f6758ecd670592eff6c42bd8f41ca85ac8e162cf7450c4ea89cb",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/skip_order_data.py": "fe21b7028d2d677f722508f6635d3d605efd901c85eac063572d2d352c65d310",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/tool_catalog.py": "6b8497fd1fcbc5242760e5d8e4065317c02c23ec3de2fca4d5609ec2f08f4987",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/tool_descriptions.tsv": "1d03177f1990bc6644c5efe6cad6538a17079fcfc42564fb25727fec7de8a09d",
+      "runtime/code_a4/ICLR_Submission/Training/order_sets/tool_selector.py": "1237aad995182882b3bd391671cc384e3123d0ad874055b468dc000f5f5ad693",
+      "runtime/code_a4/analysis/order_tools_action_skip_rsi_ab_20261206/medium_full_explicit_skip_rsi_off_cap3.pt": "a9fea05f4615f0800b2ecd1e3e50bb3b78c44028292c9e8b18b32bdbd53a5093",
+      "runtime/code_a4/artifacts/hospital_order_catalog_v6_20261124/targeted_review_02_20261125/L1_L2_L3_names_only.csv": "72540d589aec516a7e9abc46db61d7ea2c124f9329609c4cf1e7988b3ab1271f",
+      "runtime/list_reading.py": "7ca389f8ef0005d9a10a0c419f66a20c803f09f7aec46611111e088bb802516f",
+      "runtime/models/A4_seed41_bce_brier.pt": "1ae4d3729b55036861e671a61143980c5d0ce90992689711d9174612777ba221",
+      "runtime/runs/testset_1519_sol_a4/prompts/first_turn.txt": "a3dcc0f01b78e80f256a9a71c418cfee57e579ed6ca2c6a2ff4da1d00b693b25",
+      "runtime/runs/testset_1519_sol_a4/prompts/turn2_onward.txt": "12537a99e22877814165685a2f09858ec46280ed95969b6c321212f858084ad7",
+      "train.jsonl": "9ede54dc3c00582f204c3222b39865f36f61e098d45b6321c106aeb99b642be1",
+      "val.jsonl": "958c62f62daa2b20194d846747cc55496a48e70a82bd4d4d6323accd79abc498",
+      "val_extended.jsonl": "20e6c94b5ee053766a5cd30974f017259a65e7ffa94aa66dc88a0c2bade171bd"
+    }
+  }
+}

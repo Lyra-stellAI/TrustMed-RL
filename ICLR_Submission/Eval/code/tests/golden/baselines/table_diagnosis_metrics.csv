@@ -1,4 +1,0 @@
-Arm,t_reward (median) [95% CI],t_reward (mean),Tversky 0.5/0.5,Tversky FP-heavy,Jaccard weighted,Jaccard count,Dice/F1,Graded acc,Exact acc (vote) %,Strict acc (vote) %,Lenient acc (vote) %,Lenient acc (any judge) %,pass@0.55 %,Normalized string match %,Pre-floor t_reward,Pre-floor lenient acc %,Ontology floor applied % (of dx),n solvable
-Base VLM,"0.611 [0.333, 0.863]",0.611,0.611,0.611,0.611,0.611,0.611,0.611,61.1,61.1,61.1,61.1,61.1,61.1,0.611,61.1,0.0,9
-Sonnet,"0.611 [0.333, 0.863]",0.611,0.611,0.611,0.611,0.611,0.611,0.611,61.1,61.1,61.1,61.1,61.1,61.1,0.611,61.1,0.0,9
-Weak VLM,"0.000 [0.000, 0.000]",0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.0,0.0,0.0,0.0,0.0,0.0,0.000,0.0,0.0,9

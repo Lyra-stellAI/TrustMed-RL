@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+*.db
+/runs/
+CODE_SHA
+CODE_SYNC.txt
+run_env.txt

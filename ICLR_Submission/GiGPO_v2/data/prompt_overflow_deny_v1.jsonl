@@ -1,0 +1,10 @@
+{"pmcid": "PMC6013965", "top6_img_tokens": 21560, "n_assets": 8, "biggest_wh": [1772, 2119], "kinds": ["composite_plate"], "budget": 12000, "figures_per_gate": 6, "px_per_token": 32}
+{"pmcid": "PMC4026872", "top6_img_tokens": 15912, "n_assets": 17, "biggest_wh": [530, 4993], "kinds": ["composite_plate", "crop"], "budget": 12000, "figures_per_gate": 6, "px_per_token": 32}
+{"pmcid": "PMC3863574", "top6_img_tokens": 14976, "n_assets": 17, "biggest_wh": [517, 4993], "kinds": ["composite_plate", "crop"], "budget": 12000, "figures_per_gate": 6, "px_per_token": 32}
+{"pmcid": "PMC4119910", "top6_img_tokens": 14976, "n_assets": 27, "biggest_wh": [527, 4994], "kinds": ["composite_plate", "crop"], "budget": 12000, "figures_per_gate": 6, "px_per_token": 32}
+{"pmcid": "PMC3965925", "top6_img_tokens": 14136, "n_assets": 11, "biggest_wh": [600, 3984], "kinds": ["composite_plate", "crop"], "budget": 12000, "figures_per_gate": 6, "px_per_token": 32}
+{"pmcid": "PMC3171926", "top6_img_tokens": 14022, "n_assets": 8, "biggest_wh": [600, 3925], "kinds": ["composite_plate"], "budget": 12000, "figures_per_gate": 6, "px_per_token": 32}
+{"pmcid": "PMC3420659", "top6_img_tokens": 13908, "n_assets": 12, "biggest_wh": [600, 3902], "kinds": ["composite_plate", "crop"], "budget": 12000, "figures_per_gate": 6, "px_per_token": 32}
+{"pmcid": "PMC3747380", "top6_img_tokens": 13794, "n_assets": 6, "biggest_wh": [600, 3864], "kinds": ["composite_plate"], "budget": 12000, "figures_per_gate": 6, "px_per_token": 32}
+{"pmcid": "PMC3583063", "top6_img_tokens": 13224, "n_assets": 9, "biggest_wh": [600, 3708], "kinds": ["composite_plate", "single_plate"], "budget": 12000, "figures_per_gate": 6, "px_per_token": 32}
+{"pmcid": "PMC3655510", "top6_img_tokens": 13104, "n_assets": 9, "biggest_wh": [436, 4993], "kinds": ["composite_plate"], "budget": 12000, "figures_per_gate": 6, "px_per_token": 32}

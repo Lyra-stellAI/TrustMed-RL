@@ -1,0 +1,57 @@
+{
+  "schema": "trustmed/search_contract/v1",
+  "frozen": "2026-12-10 (GiGPO 2.0; the pins are those of 2026-08-27 and 2026-11-15)",
+  "note": "The databases a GiGPO 2.0 run searches: PubMed, StatPearls, the textbooks and Wikipedia (user 2026-12-10: 'GIGPO must search all database including https://huggingface.co/datasets/Lyra-stellAI/trustmed-local-corpus-2026-07 using the huggingface token'). launch/case_environment.sh names this file for every run without the integrity check, and launch/run_rl.sh refuses a search server whose GET /health differs from it (search_contract.py check). Identical to search_contract.json (the paper's three corpora, 2026-08-27) except that sources gains wikipedia_local, last in fan-out order, and local gains its entry: the pins of Eval/runs/ablation_nocov_nopb/search_contract_4src.json (2026-11-15), which the search server of a test-set box answered on 2026-11-25. PubMed and Wikipedia come from Lyra-stellAI/trustmed-medical-retrieval-2026-07 (public). StatPearls and the textbooks exist only in Lyra-stellAI/trustmed-local-corpus-2026-07 (private: HF_TOKEN). search/pull_prebuilt.sh pulls all four.",
+  "sources": [
+    "pubmed_local",
+    "statpearls_local",
+    "textbooks_local",
+    "wikipedia_local"
+  ],
+  "reranker": "none",
+  "rewriter": "rule",
+  "bm25_backend": "numba",
+  "encoder_device": "cpu",
+  "package_sha256": "4289dac8cbdae6131bc6c6542219b302857fa37c42320f7f50bf1cdea9df4673",
+  "local": {
+    "pubmed_local": {
+      "rows": 29166067,
+      "sort": "hybrid_rrf",
+      "nprobe": 512,
+      "refine_depth": 1000,
+      "manifest_sha256": "00ef7ad7aca002cadf392f0fcc2ab2c3abc26a634e2eba85bddb526c63b6900c"
+    },
+    "statpearls_local": {
+      "rows": 358500,
+      "sort": "hybrid_rrf",
+      "manifest_sha256": "0f2a47613a9f3eb439c3849407c53c6135e67ee290ecf0f1689d96eccebc1eaf"
+    },
+    "textbooks_local": {
+      "rows": 125847,
+      "sort": "hybrid_rrf",
+      "manifest_sha256": "7cfa54c87505769c28bb7a69138158349240af9a6ffa9970e5172bd6fa9f43a5"
+    },
+    "wikipedia_local": {
+      "rows": 267852,
+      "sort": "hybrid_rrf",
+      "nprobe": 128,
+      "refine_depth": 200,
+      "manifest_sha256": "d2f7c7d57e0d1ae8d304fbe738041a927fa1cf82cff32668dee3aad9696e3cbd"
+    }
+  },
+  "client": {
+    "topk": 3,
+    "max_searches": 3,
+    "rewrite": true,
+    "prompt_version": 3,
+    "timeout_s": 120
+  },
+  "serve_env": {
+    "MEDICAL_SEARCH_RERANKER": "none",
+    "MEDICAL_SEARCH_REWRITER": "rule",
+    "MEDICAL_SEARCH_BM25_BACKEND": "numba",
+    "CUDA_VISIBLE_DEVICES": "",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "4"
+  }
+}

@@ -2,7 +2,7 @@
 # Run the four anchor arms for one matched seed from the patched verl-agent checkout.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-export GRPO_HOME="${GRPO_HOME:-$(dirname "$here")/GRPO}"
+export GRPO_HOME="${GRPO_HOME:-$here}"   # the training code is in this folder
 if [[ "${SEED_IDX:-2}" != 2 ]]; then
   echo "This four-arm study uses TrustMed-RL seed 2. Set SEED_IDX=2." >&2
   exit 2

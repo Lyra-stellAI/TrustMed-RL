@@ -2,7 +2,7 @@
 # Run from the patched verl-agent checkout. --check validates the clinical data locally.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-export GRPO_HOME="${GRPO_HOME:-$(dirname "$here")/GRPO}"
+export GRPO_HOME="${GRPO_HOME:-$here}"   # the training code is in this folder (launch/, core/, tools/, reward/, search/)
 if [[ $# -gt 1 || ( $# -eq 1 && "$1" != --check ) ]]; then
   echo "Usage: WORKUP_ANCHOR=v8|v9 HISTORY_ARM=<arm> PROMPT_MODE=fixed|adaptive bash GiGPO_v2/train.sh [--check]" >&2
   exit 2
