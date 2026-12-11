@@ -99,6 +99,8 @@ def kwargs_to_config(kw: dict, *, profiles: Path, out: Path,
     if not extra.get("integrity_check", True):
         base["rule_violation"] = "format_only"
     base.update(extra)
+    if not base.get("integrity_check", True):
+        base["integrity_hint"] = False
     return Config(**base)
 
 

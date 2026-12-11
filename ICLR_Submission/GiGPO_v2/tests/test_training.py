@@ -41,6 +41,34 @@ def play(session, bodies):
         session.close()
 
 
+@pytest.mark.parametrize("case,route", [("PMC2438440", "supportive"), ("PMC1276822", "image_reports"),
+                                        ("PMC2045102", "none")])
+def test_v7_fallback_on_released_patients(readers, tmp_path, case, route):
+    row = a4.patient_row("profiles.jsonl", case)
+    rubric = a4.patient_row("key_evidence_v7.jsonl", case)
+    cfg = a4.config(tmp_path)
+    runner = readers["gigpo_v2_fixed"]
+    board = dict(a4.gx.REWARDS_NO_CHECK, coverage_mode="key_evidence", key_evidence_version=7)
+    session = a4.gym.SpConsultSession(cfg, row, a4.Patient(), rewards=board, task_kind="answer",
+                                     required_test_rubric=rubric, episode_runner=runner.run_episode)
+    _, info = play(session, ["begin_workup", "final_diagnosis: " + a4.gym.session_gold(row)])
+    record = info["record"]
+    metrics = record["metrics"]
+    m = metrics["key_evidence"]
+    assert m["coverage_source"] == route
+    if route == "supportive":
+        c = m["supportive_observed"] / m["supportive_available"]
+    elif route == "image_reports":
+        assert metrics["records_expected"] == 3
+        c = 0
+    else:
+        c = None
+    assert a4.gx.evidence_coverage(record) == m["coverage"] == c
+    expected = 1 if c is None else .9 + .1*c
+    assert metrics["terminal_reward"] == pytest.approx(expected)
+    assert a4.gx.replay_terminal(record, a4.gx.matrix_for_record(record)) == metrics["terminal_reward"]
+
+
 @pytest.mark.parametrize("mode", ("fixed", "adaptive"))
 @pytest.mark.parametrize(("requested", "from_selector"), [(3, False), (4, False), (4, True)])
 def test_workup_category_limit(readers, use_requested_orders, monkeypatch, tmp_path, mode, requested, from_selector):
@@ -319,7 +347,7 @@ def test_worker_delivers_image_directly_to_specialist(readers, monkeypatch, tmp_
     monkeypatch.setenv("INTEGRITY_CHECK", "0")
     ec = SimpleNamespace(case_environment="gigpo_v2_fixed", a4_home=a4.HOME, a4_catalog=a4.DATA / "catalog.json",
                          profiles=a4.DATA / "profiles.jsonl", out_dir=tmp_path, records_out=tmp_path / "slim.jsonl",
-                         required_test_rubrics=a4.DATA / "key_evidence.jsonl", judge="strict",
+                         required_test_rubrics=a4.DATA / "key_evidence_v7.jsonl", judge="strict",
                          integrity_check=False, local_penalty="1", images_dir=a4.SOURCE / "media",
                          panel_assets=a4.SOURCE / "sources/panel_assets.parquet", panel_assets_dir=a4.SOURCE / "media",
                          panel_policy="crops_only")
@@ -349,6 +377,8 @@ def test_worker_delivers_image_directly_to_specialist(readers, monkeypatch, tmp_
         assert all(t["anchor"] for t in rec["turns"])
         assert rec["metrics"]["gate_turns"] == 0
         board = rec["metrics"]["reward_matrix"]
-        assert board["key_evidence_version"] == 6 and not any("mismatch" in k for k in board)
+        assert rec["metrics"]["key_evidence"]["coverage_source"] == "defining_major"
+        assert all(t["phase"] in {"interview", "history", "workup", "conclude"} for t in rec["turns"])
+        assert board["key_evidence_version"] == 7 and not any("mismatch" in k for k in board)
     finally:
         env.close()

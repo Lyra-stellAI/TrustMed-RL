@@ -1,4 +1,4 @@
-"""Patient-specific coverage of defining and major findings for a diagnostic episode."""
+"""Patient-specific evidence coverage for diagnostic episodes."""
 import hashlib
 import json
 from math import expm1, isfinite, log, sqrt
@@ -8,8 +8,9 @@ from diagnostic_sufficiency import bound_evidence, has_finding
 
 
 SCHEMA = "key_evidence/v1"
-CURRENT_REWARD_VERSION = 6
-NO_CHECK_VERSIONS = (3, 4, 5, 6)
+CURRENT_REWARD_VERSION = 7
+NO_CHECK_VERSIONS = (3, 4, 5, 6, 7)
+DISTRIBUTIONAL_VERSIONS = (6, 7)
 DEFAULT_RHO = 0.10
 DEFINING_WEIGHT = 3
 # With one obtainable defining finding, majors alone earn sqrt(1/16) of the bonus.
@@ -21,6 +22,16 @@ V3_COVERAGE_FLOOR = 0.90
 V3_COVERAGE_POWER = 0.5
 LEGACY_MAX_DISCOUNT = 0.05
 TIERS = ("defining", "major")
+ALL_TIERS = (*TIERS, "supportive")
+INVENTORY_SCOPE = "doctor_inventory_through_5_Etiology_Dx"
+
+
+def doctor_result_stage(stage, *, physical_exam=False):
+    """The A4 adapter stores initial physical exams without a stage label."""
+    if stage is None:
+        return physical_exam
+    return stage in ("initial", "tx_response") or (
+        isinstance(stage, str) and stage.startswith("etiology_") and stage[9:].isdigit() and int(stage[9:]) > 0)
 
 
 def report_digest(report):
@@ -64,7 +75,7 @@ def validate(rubric):
     if rubric.get("schema") != SCHEMA or not rubric.get("case_id") or not rubric.get("pmcid"):
         raise ValueError("Key evidence needs a version and a patient identity")
     for eid, item in rubric["evidence"].items():
-        if not eid or item["importance"] not in TIERS or item["time"] != "prediagnosis":
+        if not eid or item["importance"] not in ALL_TIERS or item["time"] != "prediagnosis":
             raise ValueError(f"Invalid key evidence {eid!r}")
         sources = item["source_ids"]
         if (not isinstance(sources, list) or any(not isinstance(s, str) or not s for s in sources)
@@ -88,7 +99,17 @@ def coverage(measurement, *, version=CURRENT_REWARD_VERSION):
     version = validate_reward_version(version)
     seen_defining, available_defining = _counts(measurement, "defining")
     seen_major, available_major = _counts(measurement, "major")
-    if version == 6:
+    if version in DISTRIBUTIONAL_VERSIONS:
+        if version == 7 and not (available_defining or available_major):
+            if "supportive_available" not in measurement:
+                raise ValueError("Reward v7 requires remeasuring supportive evidence")
+            seen, available = _counts(measurement, "supportive")
+            if available:
+                return seen / available
+            fraction = measurement.get("image_report_coverage")
+            if fraction is not None and not (isinstance(fraction, (int, float)) and 0 <= fraction <= 1):
+                raise ValueError("Image report coverage must be a fraction in [0, 1]")
+            return fraction
         if not available_major:
             return seen_defining / available_defining if available_defining else None
         major_utility = sqrt(seen_major / available_major)
@@ -112,11 +133,14 @@ def coverage(measurement, *, version=CURRENT_REWARD_VERSION):
 
 
 def _measure(rubric, case_id, available, observed, version):
+    version = validate_reward_version(version)
+    if version == 7 and rubric is not None and rubric.get("inventory_scope") != INVENTORY_SCOPE:
+        raise ValueError("Reward v7 requires a reference bound to the doctor's inventory through stage 5")
     result = {"schema": SCHEMA, "case_id": case_id}
     if rubric and "patient_case_id" in rubric:
         result.update(patient_case_id=rubric["patient_case_id"], historical_reward_case_id=rubric["historical_reward_case_id"])
     evidence = rubric["evidence"] if rubric else {}
-    for tier in TIERS:
+    for tier in (ALL_TIERS if version == 7 else TIERS):
         ids = {eid for eid in available if evidence[eid]["importance"] == tier}
         result[tier + "_available"] = len(ids)
         result[tier + "_observed"] = len(ids & observed)
@@ -124,7 +148,36 @@ def _measure(rubric, case_id, available, observed, version):
     result["status"] = "scored"
     if result["coverage"] is None:
         result["status"] = "no_case_reference" if rubric is None else "no_obtainable_evidence"
+    if version == 7:
+        result["inventory_scope"] = INVENTORY_SCOPE
+        result["coverage_source"] = ("defining_major" if result["defining_available"] or result["major_available"]
+                                     else "supportive" if result["supportive_available"] else "none")
     return result
+
+
+def image_report_fraction(metrics):
+    """Original TrustMed image coverage, with the department fallback for older records."""
+    expected = metrics.get("records_expected")
+    if expected:
+        read = float(metrics.get("reports_released", 0)) + float(metrics.get("image_findings_inline") or 0)
+        return min(1.0, read / float(expected))
+    departments = metrics.get("consults_expected")
+    if departments:
+        return len(set(metrics.get("consults_done") or ()) & set(departments)) / len(departments)
+    return None
+
+
+def complete_measurement(measured, metrics):
+    """Resolve v7 after the episode has recorded the reports read and owed."""
+    if "supportive_available" not in measured:
+        raise ValueError("Reward v7 requires a new measurement against the stage-scoped evidence bank")
+    if measured["defining_available"] or measured["major_available"] or measured["supportive_available"]:
+        return measured
+    fraction = image_report_fraction(metrics)
+    if fraction is None:
+        return measured
+    return dict(measured, image_report_coverage=fraction, coverage=fraction,
+                status="scored", coverage_source="image_reports")
 
 
 def measure_sources(rubric, case_id, available_source_ids, observed_source_ids, *, version=CURRENT_REWARD_VERSION):
@@ -170,7 +223,7 @@ def measure_chart(rubric, case_id, records, delivered_ids, fact_index, known_fac
 
 
 def validate_reward_version(version, *, integrity_check=False):
-    if str(version) not in ("1", "2", "3", "4", "5", "6"):
+    if str(version) not in ("1", "2", "3", "4", "5", "6", "7"):
         raise ValueError(f"Unknown key evidence reward version {version!r}")
     version = int(version)
     if version in NO_CHECK_VERSIONS and integrity_check:
@@ -191,7 +244,7 @@ def validate_rho(value):
 def multiplier(measurement, *, version=CURRENT_REWARD_VERSION, rho=DEFAULT_RHO):
     """Scale positive diagnosis credit from the patient-specific counts."""
     version = validate_reward_version(version)
-    if version == 6:
+    if version in DISTRIBUTIONAL_VERSIONS:
         rho = validate_rho(rho)
     if measurement.get("schema") != SCHEMA:
         raise ValueError("Expected a key_evidence/v1 measurement")
@@ -200,7 +253,7 @@ def multiplier(measurement, *, version=CURRENT_REWARD_VERSION, rho=DEFAULT_RHO):
         return 1.0
     if c is None or measurement["status"] != "scored":
         raise ValueError("Key evidence status is inconsistent with the source counts")
-    if version == 6:
+    if version in DISTRIBUTIONAL_VERSIONS:
         return (1.0 - rho) + rho * c
     if version in NO_CHECK_VERSIONS:
         return V3_COVERAGE_FLOOR + (1.0 - V3_COVERAGE_FLOOR) * sqrt(c)

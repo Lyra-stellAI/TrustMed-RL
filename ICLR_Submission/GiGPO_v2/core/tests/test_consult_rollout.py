@@ -68,6 +68,7 @@ from types import SimpleNamespace
 GRPO = Path(__file__).resolve().parents[2]
 LH = GRPO / "core"
 VI = LH / "verl_integration"
+_original_env = {k: os.environ.get(k) for k in ("SP_CONSULT_HOME", "INTEGRITY_CHECK")}
 os.environ["SP_CONSULT_HOME"] = str(LH)
 os.environ["INTEGRITY_CHECK"] = "0"                     # the launcher's value for a run without the check
 for _p in (GRPO / "launch", GRPO / "tools", VI, LH):
@@ -1532,6 +1533,11 @@ if fails:
     print("FAILED:\n - " + "\n - ".join(fails), flush=True)
 else:
     print("consultation collector (Patch 30): PASSED" + (" (patch checks only)" if RUN_SKIP else ""), flush=True)
+for _name, _value in _original_env.items():
+    if _value is None:
+        os.environ.pop(_name, None)
+    else:
+        os.environ[_name] = _value
 if _stuck:
     sys.stderr.flush()
     os._exit(1)                         # the interpreter's own exit would wait for that thread for ever

@@ -185,7 +185,7 @@ def validate_rewards(r: dict, strict_cap: bool = False) -> dict:
     version = key_evidence_version(r)
     if version is not None:
         r["key_evidence_version"] = version
-    if version == 6:
+    if version in key_evidence.DISTRIBUTIONAL_VERSIONS:
         rho = key_evidence.validate_rho(r.get("key_evidence_rho", key_evidence.DEFAULT_RHO))
         r.update(key_evidence_rho=rho, coverage_floor=1.0 - rho, coverage_power=1.0, zero_workup_wrong=0.0)
         return r
@@ -291,7 +291,8 @@ def matrix_for_record(rec: dict, overrides: dict | None = None) -> dict:
         # a stamp without the integrity check (2026-12-07) is complete as
         # stamped: none of the pre-split defaults below is older than it, and
         # two of them are prices that board does not have
-        if overrides and key_evidence_version(m) == 6 and key_evidence_version({**m, **overrides}) != 6:
+        if (overrides and key_evidence_version(m) in key_evidence.DISTRIBUTIONAL_VERSIONS
+                and key_evidence_version({**m, **overrides}) not in key_evidence.DISTRIBUTIONAL_VERSIONS):
             m.pop("zero_workup_wrong", None)
         if (overrides and key_evidence_version(m) in key_evidence.NO_CHECK_VERSIONS
                 and key_evidence_version({**m, **overrides}) not in key_evidence.NO_CHECK_VERSIONS):
@@ -352,9 +353,9 @@ def cli_reward_overrides(a) -> dict:
     version = getattr(a, "key_evidence_version", None)
     rho = getattr(a, "key_evidence_rho", None)
     if rho is not None:
-        if version not in (None, 6):
-            raise ValueError("--key-evidence-rho requires key evidence reward v6")
-        version = 6
+        if version is not None and version not in key_evidence.DISTRIBUTIONAL_VERSIONS:
+            raise ValueError("--key-evidence-rho requires key evidence reward v6 or v7")
+        version = version or 6  # preserve the existing rho-only replay override
         out["key_evidence_rho"] = key_evidence.validate_rho(rho)
     if version is not None:
         out.update(coverage_mode="key_evidence", key_evidence_version=version)
@@ -370,19 +371,9 @@ def image_report_coverage(rec: dict) -> float:
     older records fall back to department coverage; a record with no
     expectation at all (text-only case, pre-coverage record) is 1.0 --
     unmeasured evidence is never punished."""
-    mt = rec.get("metrics") or {}
-    n = mt.get("records_expected")
-    if n:
-        # image_findings_inline: studies whose findings came back written with
-        # the order, past the picture budget -- a metric only a record without
-        # the integrity check carries (sp_consult.run_episode), 0 for the rest
-        read = float(mt.get("reports_released", 0)) + float(mt.get("image_findings_inline", 0) or 0)
-        return min(1.0, read / float(n))
-    expected = mt.get("consults_expected")
-    if expected:
-        done = set(mt.get("consults_done") or [])
-        return len(done & set(expected)) / len(expected)
-    return 1.0
+    fraction = key_evidence.image_report_fraction(rec.get("metrics") or {})
+    return 1.0 if fraction is None else fraction
+
 
 
 def evidence_coverage(rec: dict) -> float | None:
@@ -393,7 +384,10 @@ def evidence_coverage(rec: dict) -> float | None:
         measured = mt.get("key_evidence")
         if measured is None:
             return None
-        return key_evidence.coverage(measured, version=matrix.get("key_evidence_version", 1))
+        version = key_evidence.validate_reward_version(matrix.get("key_evidence_version", 1))
+        if version == 7:
+            measured = key_evidence.complete_measurement(measured, mt)
+        return key_evidence.coverage(measured, version=version)
     return image_report_coverage(rec)
 
 
@@ -481,7 +475,7 @@ def terminal_reward(rec: dict, r: dict) -> float:
     if not scored_task or mt.get("corruption_armed") or mt.get("corruption_exposed") or rec.get("corruption"):
         return _outcome_reward(rec, r)
     kind = mt.get("outcome_kind") or classify_outcome(rec)[0]
-    if version == 6 and kind == "dx":
+    if version in key_evidence.DISTRIBUTIONAL_VERSIONS and kind == "dx":
         # Every diagnosis uses its original diagnostic grade S, including a zero-workup miss.
         base = min(1.0, max(0.0, float(mt["outcome_reward"])))
     else:
@@ -495,10 +489,12 @@ def terminal_reward(rec: dict, r: dict) -> float:
     if stamped_sha and stamped_sha != r.get("rubric_sha256"):
         raise ValueError("Cannot replay a required-test measurement with a different rubric bank")
     map_sha = (mt.get("reward_matrix") or {}).get("patient_map_sha256")
-    if version == 6 and map_sha and map_sha != r.get("patient_map_sha256"):
+    if version in key_evidence.DISTRIBUTIONAL_VERSIONS and map_sha and map_sha != r.get("patient_map_sha256"):
         raise ValueError("Cannot replay a key-evidence measurement with a different patient map")
     if mode == "key_evidence":
         if kind == "dx" and base > 0:
+            if version == 7:
+                measured = key_evidence.complete_measurement(measured, mt)
             return base * key_evidence.multiplier(
                 measured, version=version, rho=r.get("key_evidence_rho", key_evidence.DEFAULT_RHO))
         return base
@@ -769,9 +765,9 @@ def main() -> int:
                     help="exponent on coverage in that multiplier (board "
                          f"{REWARDS['coverage_power']} = square root; 1 = linear; "
                          "a stamp without the key replays linear)")
-    ap.add_argument("--key-evidence-version", type=int, choices=range(1, 7),
+    ap.add_argument("--key-evidence-version", type=int, choices=range(1, 8),
                     help="Reprice a compatible record from its defining and major evidence counts")
-    ap.add_argument("--key-evidence-rho", type=float, help="Evidence share of the v6 diagnosis grade")
+    ap.add_argument("--key-evidence-rho", type=float, help="Evidence share of the v6/v7 diagnosis grade")
     ap.add_argument("--blind-cap-mode", choices=BLIND_CAP_MODES, default=None,
                     help="blind_cap predicate version (PC2): "
                          "'incomplete_coverage' exempts an armed-unbound "

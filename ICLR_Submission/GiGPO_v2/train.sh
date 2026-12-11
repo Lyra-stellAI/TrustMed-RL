@@ -7,7 +7,7 @@ if [[ $# -gt 1 || ( $# -eq 1 && "$1" != --check ) ]]; then
   echo "Usage: WORKUP_ANCHOR=v8|v9 HISTORY_ARM=<arm> PROMPT_MODE=fixed|adaptive bash GiGPO_v2/train.sh [--check]" >&2
   exit 2
 fi
-export ALGO=gigpo INTEGRITY_CHECK=0 KEY_EVIDENCE_VERSION=6 KEY_EVIDENCE_RHO=0.10 RULE_VIOLATION=format_only
+export ALGO=gigpo INTEGRITY_CHECK=0 RULE_VIOLATION=format_only
 export FORFEIT_PENALTY=-0.01 LR="${LR:-1e-6}" SEED_IDX="${SEED_IDX:-1}"
 requested_workup="${WORKUP_ANCHOR:-}"
 requested_history="${HISTORY_ARM:-}"
@@ -67,6 +67,9 @@ if [[ "$ANCHOR_MODE" == v[89]_history_* ]]; then
   python3 "$GRPO_HOME/core/history_anchor_ablation.py" --check-fork "$PWD"
 fi
 if [[ "${1:-}" == --check ]]; then
+  if [[ -n "${FORK_DIR:-}" || -f "$PWD/verl/trainer/main_ppo.py" ]]; then
+    python3 "$GRPO_HOME/core/verl_integration/patch_fork.py" --fork "${FORK_DIR:-$PWD}" --verify-installed
+  fi
   python3 "$GRPO_HOME/tools/prepare_a4_training.py" --verify-launch
   echo "GiGPO 2.0  algorithm=$ALGO  environment=$CASE_ENVIRONMENT  anchor=$ANCHOR_MODE  reward=v$KEY_EVIDENCE_VERSION  lr=$LR  patient=$PATIENT_MODEL  max_items_per_action=$MAX_ITEMS_PER_ACTION"
   exit 0

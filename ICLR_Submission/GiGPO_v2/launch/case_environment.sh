@@ -44,9 +44,9 @@ import json, shlex, sys
 with open(sys.argv[1], encoding="utf-8") as stream:
     saved = json.load(stream)
 for key in ("A4_SOURCE", "A4_DATA", "A4_HOME", "A4_CATALOG", "PROFILES", "IMAGES_DIR",
-            "PANEL_ASSETS", "PANEL_ASSETS_DIR", "PACK_MANIFEST", "REQUIRED_TEST_RUBRICS"):
-    if saved.get(key):
-        print('if [[ -z "${%s:-}" ]]; then export %s=%s; fi' % (key, key, shlex.quote(saved[key])))
+            "PANEL_ASSETS", "PANEL_ASSETS_DIR", "PACK_MANIFEST", "REQUIRED_TEST_RUBRICS", "SCHEDULE", "KEY_EVIDENCE_VERSION", "KEY_EVIDENCE_RHO"):
+    if saved.get(key) not in (None, ""):
+        print('if [[ -z "${%s:-}" ]]; then export %s=%s; fi' % (key, key, shlex.quote(str(saved[key]))))
 PY
 )" || return 1
       eval "$saved_a4_paths"
@@ -65,7 +65,20 @@ PY
       return 1
     fi
     export A4_HOME="${A4_HOME:-$A4_DATA/runtime}"
-    export PACK_MANIFEST="${PACK_MANIFEST:-$A4_DATA/manifest.json}"
+    if [[ -f "$case_knobs" ]]; then
+      saved_reward="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("KEY_EVIDENCE_VERSION") or 6)' "$case_knobs")" || return 1
+      [[ "${KEY_EVIDENCE_VERSION:-$saved_reward}" == "$saved_reward" ]] || { echo "Reward version differs from $case_knobs" >&2; return 1; }
+      KEY_EVIDENCE_VERSION="$saved_reward"
+    fi
+    export KEY_EVIDENCE_VERSION="${KEY_EVIDENCE_VERSION:-7}" KEY_EVIDENCE_RHO="${KEY_EVIDENCE_RHO:-0.10}"
+    case "$KEY_EVIDENCE_VERSION" in
+      7) evidence_file=key_evidence_v7.jsonl; manifest_file=manifest_v7.json ;;
+      6) evidence_file=key_evidence.jsonl; manifest_file=manifest.json ;;
+      *) echo "A4 requires key evidence reward v6 or v7" >&2; return 1 ;;
+    esac
+    export REQUIRED_TEST_RUBRICS="${REQUIRED_TEST_RUBRICS:-$A4_DATA/$evidence_file}"
+    export PACK_MANIFEST="${PACK_MANIFEST:-$A4_DATA/$manifest_file}"
+    export SCHEDULE="${SCHEDULE:-$GRPO_HOME/data/schedule_full256_v${KEY_EVIDENCE_VERSION}${GIGPO_V2_SCHEDULE_SUFFIX:-}.json}"
     export A4_CATALOG="${A4_CATALOG:-$A4_DATA/catalog.json}"
     export PROFILES="${PROFILES:-$A4_DATA/profiles.jsonl}"
     export POOL="${POOL:-$A4_DATA/train.jsonl}"
@@ -78,9 +91,6 @@ PY
     export IMAGES_DIR="${IMAGES_DIR:-$a4_media_root}"
     export PANEL_ASSETS="${PANEL_ASSETS:-$A4_SOURCE/sources/panel_assets.parquet}"
     export PANEL_ASSETS_DIR="${PANEL_ASSETS_DIR:-$a4_media_root}"
-    export REQUIRED_TEST_RUBRICS="${REQUIRED_TEST_RUBRICS:-$A4_DATA/key_evidence.jsonl}"
-    export KEY_EVIDENCE_VERSION="${KEY_EVIDENCE_VERSION:-6}"
-    [[ "$KEY_EVIDENCE_VERSION" == 6 ]] || { echo "FATAL A4 requires KEY_EVIDENCE_VERSION=6" >&2; return 1; }
     if [[ "$CASE_ENVIRONMENT" == gigpo_v2_* ]]; then
       v2_sha="$(python3 - "$GRPO_HOME/../GiGPO_v2/policy.py" "$case_knobs" <<'PY'
 from hashlib import sha256

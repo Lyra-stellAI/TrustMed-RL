@@ -71,9 +71,8 @@ class CurriculumPlan:
         # comes from the launcher's environment (INTEGRITY_CHECK) unless a caller passes it.
         # Resolved FIRST: the schedule is read for that same consultation, not for the one
         # the shell names when a caller passes the other.
-        self.integrity_check = (cur.integrity_check_from_env() if integrity_check is None
-                                else bool(integrity_check))
-        self.sched = cur.load_schedule(Path(schedule_path), self.integrity_check)
+        self.sched = cur.load_schedule(Path(schedule_path), integrity_check)
+        self.integrity_check = cur.schedule_integrity(self.sched, integrity_check)
         self.records_path = Path(records_path)
         self.state_dir = Path(state_dir)
         self.state_dir.mkdir(parents=True, exist_ok=True)
@@ -208,9 +207,8 @@ class SpConsultValDataset(Dataset):
         self.batch_size = int(n)
         # same source as CurriculumPlan: the launcher's INTEGRITY_CHECK unless passed (2026-12-07),
         # resolved before the schedule is read for it
-        self.integrity_check = (cur.integrity_check_from_env() if integrity_check is None
-                                else bool(integrity_check))
-        self.sched = cur.load_schedule(Path(schedule_path), self.integrity_check)
+        self.sched = cur.load_schedule(Path(schedule_path), integrity_check)
+        self.integrity_check = cur.schedule_integrity(self.sched, integrity_check)
         self.rows = load_val_rows(Path(pool_path), self.sched, self.batch_size,
                                   integrity_check=self.integrity_check)
         self.current_step = -1

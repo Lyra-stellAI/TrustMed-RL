@@ -67,9 +67,14 @@ def build(source, manifest, stage, runtime):
     with (data / "profiles.jsonl").open("wb") as out:
         for index in range(len(profiles)):
             json_line(out, profiles.pop(index))
-    with (data / "key_evidence.jsonl").open("wb") as out:
-        for row in records(source / "key_evidence.parquet", ["reference"]):
-            json_line(out, row["reference"])
+    bank = source / "key_evidence.parquet"
+    columns = {"reference": "key_evidence.jsonl"}
+    if "reward_v7" in manifest:
+        columns["reference_v7"] = "key_evidence_v7.jsonl"
+    for column, filename in columns.items():
+        with (data / filename).open("wb") as out:
+            for row in records(bank, [column]):
+                json_line(out, row[column])
     shutil.copyfile(source / "panel_assets.parquet", sources / "panel_assets.parquet")
 
     media = stage / "media"
@@ -100,6 +105,12 @@ def build(source, manifest, stage, runtime):
     for name, info in manifest["source_files"].items():
         require_hash(stage / relative(name), info["sha256"])
     (data / "manifest.json").write_text(json.dumps(manifest["training"], indent=2), encoding="utf-8")
+    if "reward_v7" in manifest:
+        filename = columns["reference_v7"]
+        sha = manifest["reward_v7"]["sha256"]
+        require_hash(data / filename, sha)
+        scoped = dict(manifest["training"], sha256={**manifest["training"]["sha256"], filename: sha})
+        (data / "manifest_v7.json").write_text(json.dumps(scoped, indent=2), encoding="utf-8")
     (stage / "manifest.json").write_text(json.dumps({"files": manifest["source_files"]}), encoding="utf-8")
 
 

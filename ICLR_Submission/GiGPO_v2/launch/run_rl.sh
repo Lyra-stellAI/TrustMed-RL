@@ -849,6 +849,8 @@ export ALGO SEED_IDX SFT_CKPT POOL VAL_POOL VAL_POOL_B SCHEDULE TOTAL_STEPS BATC
 ENV_MAX_STEPS="$(python3 - "$SCHEDULE" "$MAX_BATCHES_PER_ORDER" <<'PY'
 import json, sys
 s = json.load(open(sys.argv[1], encoding="utf-8")); b = int(sys.argv[2])
+if s.get("integrity_check") is False:
+    b = 0
 e = s.get("eval_budgets") or {}
 asks = max([int(p["max_asks"]) for p in s["phases"]] + [int(e.get("max_asks", 0))])
 wk = max([int(p["max_workup_turns"]) for p in s["phases"]] + [int(e.get("max_workup_turns", 0))])
@@ -1006,7 +1008,7 @@ version = ""
 curve = ()
 if schema == "key_evidence/v1":
     sys.path.insert(0, core)
-    from key_evidence import (CURRENT_REWARD_VERSION, DEFAULT_RHO, NO_CHECK_VERSIONS, V3_COVERAGE_FLOOR,
+    from key_evidence import (CURRENT_REWARD_VERSION, DEFAULT_RHO, DISTRIBUTIONAL_VERSIONS, NO_CHECK_VERSIONS, V3_COVERAGE_FLOOR,
                               V3_COVERAGE_POWER, validate_reward_version, validate_rho)
     default = CURRENT_REWARD_VERSION
     manifest = Path(manifest_path)
@@ -1017,7 +1019,7 @@ if schema == "key_evidence/v1":
     version = validate_reward_version(requested or default, integrity_check=os.environ["INTEGRITY_CHECK"] == "1")
     if manifest.is_file() and version != default:
         sys.exit(f"Key evidence reward version differs from the inherited run ({default} -> {version})")
-    if version == 6:
+    if version in DISTRIBUTIONAL_VERSIONS:
         stored = inherited.get("KEY_EVIDENCE_RHO")
         saved_rho = validate_rho(DEFAULT_RHO if stored in (None, "") else stored)
         rho = validate_rho(requested_rho) if requested_rho else saved_rho
@@ -1030,7 +1032,7 @@ print(digest, version, *curve)
 PY
 )" || exit 1
   read -r REQUIRED_TEST_RUBRIC_SHA KEY_EVIDENCE_VERSION key_floor key_power KEY_EVIDENCE_RHO <<< "$rubric_info"
-  if [[ "$KEY_EVIDENCE_VERSION" == 6 ]]; then
+  if [[ "$KEY_EVIDENCE_VERSION" == 6 || "$KEY_EVIDENCE_VERSION" == 7 ]]; then
     ZERO_WORKUP_WRONG=0.0
   fi
   if [[ -n "$key_floor" ]]; then

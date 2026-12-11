@@ -52,7 +52,7 @@ def eval_kwargs(sched: dict) -> dict:
             "r_ook": float(sched["r_ook"]["end"])}
 
 
-def load_val_rows(pool_path: Path, sched: dict, batch_size: int, integrity_check: bool = True) -> list[dict]:
+def load_val_rows(pool_path: Path, sched: dict, batch_size: int, integrity_check: bool | None = None) -> list[dict]:
     """-> rows with `task_kind`, `pmcid`, `env_kwargs` (eval budgets + corruption for corrupt rows).
 
     `integrity_check=False` (2026-12-07): a run without the integrity check cannot play a corrupt
@@ -62,7 +62,11 @@ def load_val_rows(pool_path: Path, sched: dict, batch_size: int, integrity_check
     rows = read_jsonl(pool_path)
     if not rows:
         raise ValueError(f"validation pool {pool_path} is empty")
-    if not integrity_check:
+    if sched.get("integrity_check") is False:
+        if integrity_check is True:
+            raise ValueError("The diagnostic validation curriculum requires INTEGRITY_CHECK=0")
+        integrity_check = False
+    if integrity_check is False:
         n_corrupt = sum(1 for r in rows if str(r.get("task_kind") or "answer") == "corrupt")
         if n_corrupt:
             raise ValueError(f"validation pool {pool_path} holds {n_corrupt} corrupt rows, which need the "
@@ -77,9 +81,10 @@ def load_val_rows(pool_path: Path, sched: dict, batch_size: int, integrity_check
         kind = str(r.get("task_kind") or "answer")
         if kind not in ("answer", "corrupt", "ook"):
             raise ValueError(f"row {i} of {pool_path}: task_kind {kind!r}")
-        kw = dict(base, pmcid=r["pmcid"], task_kind=kind,
-                  corrupt_rate=1.0 if kind == "corrupt" else 0.0,
-                  corrupt_seed=str(r.get("corrupt_seed") or f"val-{r['pmcid']}") if kind == "corrupt" else "0")
+        kw = dict(base, pmcid=r["pmcid"], task_kind=kind)
+        if sched.get("integrity_check") is not False:
+            kw.update(corrupt_rate=1.0 if kind == "corrupt" else 0.0,
+                      corrupt_seed=str(r.get("corrupt_seed") or f"val-{r['pmcid']}") if kind == "corrupt" else "0")
         out.append({"pmcid": r["pmcid"], "task_kind": kind, "env_kwargs": kw})
     return out
 

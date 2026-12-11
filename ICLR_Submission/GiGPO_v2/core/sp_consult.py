@@ -4293,7 +4293,7 @@ def unalias_map(aliases: dict[str, str] | None) -> dict[str, str]:
 class Env(AssetAliases):
     """Deterministic workup environment for one episode."""
 
-    def reward_chart(self):
+    def reward_chart(self, *, through_etiology=False):
         """Records obtainable in this episode and the reports actually shown."""
         return self.ep.records, self.text_result_ids | self.released
 
@@ -5770,7 +5770,9 @@ def run_episode(cfg: Config, row: dict, doctor: LLMAgent, patient: LLMAgent,
                                  "payload_text": ", ".join(
                                      env.alias(r.asset_id) for r in d_assets),
                                  "observation_text": d_obs})
-                if d_assets:
+                if d_assets and not checks_integrity(cfg):
+                    pending_parts.extend(d_parts)
+                elif d_assets:
                     pending_gate = {"assets": d_assets, "parts": d_parts,
                                     "ordered": entry["ordered"],
                                     "batch": (entry["batch"],
@@ -5790,12 +5792,13 @@ def run_episode(cfg: Config, row: dict, doctor: LLMAgent, patient: LLMAgent,
     key_metrics = {}
     if (score_key_evidence or key_evidence_version is not None) and not ep.corruption_armed:
         from key_evidence import CURRENT_REWARD_VERSION, measure_chart
-        records, shown = env.reward_chart()
+        version = CURRENT_REWARD_VERSION if key_evidence_version is None else int(key_evidence_version)
+        records, shown = env.reward_chart(through_etiology=True) if version == 7 else env.reward_chart()
         key_metrics["key_evidence"] = measure_chart(
             required_test_rubric, row.get("case_id") or ep.pmcid, records, shown,
             ep.fact_index, {f["fact_id"] for f in deck["known_facts"]},
-            version=CURRENT_REWARD_VERSION if key_evidence_version is None else key_evidence_version)
-    return {
+            version=version)
+    result = {
         "schema": "sp_consult/v3",
         "meta": {"pmcid": ep.pmcid,
                  **({"case_id": required_test_rubric.get("runtime_case_id", ep.pmcid)} if initial_only else {})},
@@ -6065,6 +6068,12 @@ def run_episode(cfg: Config, row: dict, doctor: LLMAgent, patient: LLMAgent,
             **stats,
         },
     }
+
+    if key_metrics and (key_evidence_version is None or int(key_evidence_version) == 7):
+        from key_evidence import complete_measurement
+        metrics = result["metrics"]
+        metrics["key_evidence"] = complete_measurement(metrics["key_evidence"], metrics)
+    return result
 
 # --------------------------------------------------------------------------- #
 # IO / summary / main

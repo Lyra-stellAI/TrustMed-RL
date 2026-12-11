@@ -1,9 +1,9 @@
 {
   "files": {
     "key_evidence.parquet": {
-      "bytes": 1076577,
+      "bytes": 1945524,
       "rows": 4952,
-      "sha256": "eea2acfbe41164c5eee71b5bc98a513e21bf1c5bb1272dc718e1806b0bb9efa4"
+      "sha256": "4de7d6dfe373a1a91c75a7fe12fae0ec1589f3ceb6e67981f4d12eb4645a22c3"
     },
     "media/media-0000.parquet": {
       "bytes": 65925262,
@@ -252,6 +252,10 @@
     "media/media-0035.parquet",
     "media/media-0036.parquet"
   ],
+  "reward_v7": {
+    "inventory_scope": "doctor_inventory_through_5_Etiology_Dx",
+    "sha256": "5bf78f865e7a19c71c5865a3a96db238b89de24c79adbff2b9a684c90b4fd860"
+  },
   "source_files": {
     "sources/media_index.jsonl": {
       "bytes": 6641774,

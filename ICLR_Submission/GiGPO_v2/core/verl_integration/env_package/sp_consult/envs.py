@@ -229,12 +229,15 @@ class SpConsultMultiThreadEnv:
                                 missing_test_penalty=float(getattr(ec, "missing_test_penalty", 0.25)))
             version = getattr(ec, "key_evidence_version", None)
             if self.case_environment in A4_CASE_ENVIRONMENTS:
-                version = 6 if version is None else int(version)
-                if mode != "key_evidence" or version != 6:
-                    raise ValueError("A4 training requires defining/major key evidence v6")
+                version = gx.key_evidence.CURRENT_REWARD_VERSION if version is None else int(version)
+                if mode != "key_evidence" or version not in gx.key_evidence.DISTRIBUTIONAL_VERSIONS:
+                    raise ValueError("A4 training requires key evidence reward v6 or v7")
+            if version == 7 and any(r.get("inventory_scope") != gx.key_evidence.INVENTORY_SCOPE
+                                    for r in self.required_test_rubrics.values()):
+                raise ValueError("Reward v7 requires the doctor inventory through stage 5 for every patient reference")
             if mode == "key_evidence" and version is not None:
                 self.rewards["key_evidence_version"] = version
-            if mode == "key_evidence" and gx.key_evidence_version(self.rewards) == 6:
+            if mode == "key_evidence" and gx.key_evidence_version(self.rewards) in gx.key_evidence.DISTRIBUTIONAL_VERSIONS:
                 self.evidence_patient_map, map_sha = gx.key_evidence.load_patient_map(rubric_path, digest)
                 if map_sha:
                     self.rewards["patient_map_sha256"] = map_sha

@@ -156,7 +156,7 @@ def test_collector_records_the_sampled_action_and_attached_image(runtime, monkey
     monkeypatch.setattr(runtime.harness.CHOOSER, "choose", lambda *args, **kwargs: selected)
     ec = SimpleNamespace(case_environment="testset_a4", a4_home=HOME, a4_catalog=DATA / "catalog.json",
                          profiles=DATA / "profiles.jsonl", out_dir=tmp_path, records_out=tmp_path / "slim.jsonl",
-                         patient_model="scripted", required_test_rubrics=DATA / "key_evidence.jsonl",
+                         patient_model="scripted", required_test_rubrics=DATA / "key_evidence.jsonl", key_evidence_version=6,
                          judge="strict", integrity_check=False, local_penalty="1", images_dir=SOURCE / "media",
                          panel_assets=SOURCE / "sources/panel_assets.parquet", panel_assets_dir=SOURCE / "media",
                          panel_policy="crops_only")

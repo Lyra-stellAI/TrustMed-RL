@@ -77,17 +77,27 @@ def load_schedule(path: Path, integrity_check: bool | None = None) -> dict:
     read the plan, the validation rows and the offline tools make."""
     global _EPS_FLOOR
     sched = json.loads(Path(path).read_text(encoding="utf-8"))
-    validate_schedule(sched, integrity_check_from_env() if integrity_check is None else integrity_check)
+    validate_schedule(sched, integrity_check)
     _EPS_FLOOR = bool(sched["sampler"].get("eps_floor", False))
     return sched
 
 
-def validate_schedule(s: dict, integrity_check: bool = True) -> None:
+def schedule_integrity(sched: dict, requested: bool | None = None) -> bool:
+    if sched.get("integrity_check") is False:
+        if requested is True or (requested is None and os.environ.get("INTEGRITY_CHECK")
+                                 and integrity_check_from_env()):
+            raise ValueError("The diagnostic curriculum requires INTEGRITY_CHECK=0")
+        return False
+    return integrity_check_from_env() if requested is None else requested
+
+
+def validate_schedule(s: dict, integrity_check: bool | None = None) -> None:
     """`integrity_check=False`: the rules that speak of a mismatch are read for a
     run that has none -- the abstention price is bounded by a full-credit
     diagnosis (the board without the check: 0 < ook < 1.0) instead of the
     partial catch, and the corrupt ramp, which such a run never plans, may be
     zero and takes nothing from the answer share."""
+    integrity_check = schedule_integrity(s, integrity_check)
     ph = s["phases"]
     assert len(ph) == len(s["phase_fracs"]), "phase count mismatch"
     assert abs(sum(s["phase_fracs"]) - 1.0) < 1e-9, "phase_fracs must sum to 1"
@@ -122,7 +132,11 @@ def validate_schedule(s: dict, integrity_check: bool = True) -> None:
         # scheduled price, and 0.00001 is 0.0 in a plan row
         assert min(ends) > 0.0, \
             "r_ook must stay above zero at the precision a plan row carries (the curriculum divides by it)"
-        assert 0 < q["ook"] < 1 and 0 <= q["corrupt_start"] <= q["corrupt_end"] < 1
+        if s.get("integrity_check") is False:
+            if set(q) != {"answer", "ook"} or not 0 < q["ook"] < 1 or abs(sum(q.values()) - 1) > 1e-9:
+                raise ValueError("Diagnostic quotas must be positive answer and ook shares summing to one")
+        else:
+            assert 0 < q["ook"] < 1 and 0 <= q["corrupt_start"] <= q["corrupt_end"] < 1
     # without the check the answer share is what ook leaves (quotas_at): the corrupt ramp is never planned
     assert not integrity_check or q["ook"] + q["corrupt_end"] < 1, "answer quota would go negative"
     assert s["jitter"]["workup_width"] >= 0 and s["jitter"]["asks_width"] >= 0
@@ -189,8 +203,11 @@ def read_switch(value, name: str) -> bool:
 
 
 def quotas_at(sched: dict, total_steps: int, step: int,
-              integrity_check: bool = True) -> dict[str, float]:
+              integrity_check: bool | None = None) -> dict[str, float]:
+    integrity_check = schedule_integrity(sched, integrity_check)
     q = sched["quotas"]
+    if sched.get("integrity_check") is False:
+        return dict(q)
     if not integrity_check:
         # no corrupt task exists without the integrity check (2026-12-07): its
         # share goes to the answer tasks and ook keeps the schedule's share.
@@ -273,13 +290,14 @@ def _uid(pmcid: str, kind: str) -> str:
 
 
 def init_state(pool_rows: list[dict], sched: dict, seed: int,
-               total_steps: int, integrity_check: bool = True) -> dict:
+               total_steps: int, integrity_check: bool | None = None) -> dict:
     """`integrity_check=False` (2026-12-07): the curriculum of a run without
     the integrity check. Such a run has no corrupt task, so a pool that still
     holds one is REFUSED rather than filtered: the checkpoint pickers compare
     validation records against the pool FILE, and a pool that is silently
     thinner in memory than on disk is a run nobody can audit. The state
     carries the switch only when it is off, so every stored state replays."""
+    integrity_check = schedule_integrity(sched, integrity_check)
     if not integrity_check:
         n_corrupt = sum(1 for row in pool_rows
                         if row.get("task_kind", "answer") == "corrupt")
@@ -498,8 +516,9 @@ def emit_chunk(state: dict, chunk_idx: int) -> dict:
     smp = sched["sampler"]
 
     adm = admitted(state, p_idx)
+    kinds = tuple(k for k in KINDS if k in quotas)
     by_kind = {k: [u for u in adm if state["tasks"][u]["task_kind"] == k]
-               for k in KINDS}
+               for k in kinds}
     retired = sorted(u for u, t in state["tasks"].items()
                      if t["retired"] and t["h"] <= caps["admits"])
 
@@ -516,10 +535,10 @@ def emit_chunk(state: dict, chunk_idx: int) -> dict:
         if sum(counts.values()) < n_live:
             counts[k] += 1
     deviation = {k: round(counts.get(k, 0) / max(1, n_live) - quotas[k], 4)
-                 for k in KINDS}
+                 for k in kinds}
 
     plan, kind_seq = [], []
-    for k in KINDS:
+    for k in kinds:
         kind_seq += [k] * counts.get(k, 0)
     kind_seq += ["replay"] * n_replay
     _rng(seed, "shuffle", chunk_idx).shuffle(kind_seq)
@@ -536,9 +555,10 @@ def emit_chunk(state: dict, chunk_idx: int) -> dict:
     def _row(uid: str, step: int, replay: bool) -> dict:
         t = state["tasks"][uid]
         kw = jitter_caps(sched, t, step, seed, caps)
-        kw["corrupt_rate"] = 1.0 if t["task_kind"] == "corrupt" else 0.0
-        kw["corrupt_seed"] = (corrupt_seed_for(t, step, seed)
-                              if t["task_kind"] == "corrupt" else "0")
+        if sched.get("integrity_check") is not False:
+            kw["corrupt_rate"] = 1.0 if t["task_kind"] == "corrupt" else 0.0
+            kw["corrupt_seed"] = (corrupt_seed_for(t, step, seed)
+                                  if t["task_kind"] == "corrupt" else "0")
         # the scheduled abstention price of THIS step rides on the
         # row: the env prices the episode's terminal matrix with it
         # (sp_consult_gym.rewards_for_visit -> ook, blind_cap). Pure
@@ -568,7 +588,7 @@ def emit_chunk(state: dict, chunk_idx: int) -> dict:
 
         step_kinds = kind_seq[si * per_step:(si + 1) * per_step]
         short = 0
-        for k in KINDS + ("replay",):
+        for k in kinds + ("replay",):
             need = step_kinds.count(k)
             if not need:
                 continue
@@ -595,7 +615,7 @@ def emit_chunk(state: dict, chunk_idx: int) -> dict:
             rng = _rng(seed, "topup", chunk_idx, si)
             filled = 0
             while filled < short:                    # redraw until full or the admitted set runs dry
-                cand = [u for kk in KINDS for u in by_kind[kk] if _open(u)]
+                cand = [u for kk in kinds for u in by_kind[kk] if _open(u)]
                 if not cand:
                     break
                 sel = _weighted_draw(rng, _priorities(state, cand, step),
@@ -612,7 +632,8 @@ def emit_chunk(state: dict, chunk_idx: int) -> dict:
             n_short += short
 
     frontier = [mastery(state["tasks"][u]) for u in adm]
-    gate = state["schedule"]["gate_measure_only"]
+    monitor = "mastery_monitor" if "mastery_monitor" in sched else "gate_measure_only"
+    gate = sched[monitor]
     gate_frac = (sum(1 for m in frontier if m >= gate["mastery_bar"])
                  / len(frontier)) if frontier else 0.0
     header = {"chunk": chunk_idx, "phase": p_idx + 1, "steps": [start,
@@ -621,7 +642,7 @@ def emit_chunk(state: dict, chunk_idx: int) -> dict:
               "admitted": len(adm), "replay": n_replay,
               "quota_deviation": deviation,
               "short": n_short, "topup": n_topup, "max_visits": cap,
-              "gate_measure_only": {"frac_mastered": round(gate_frac, 4),
+              monitor: {"frac_mastered": round(gate_frac, 4),
                                     "would_advance": gate_frac
                                     >= gate["frontier_frac"]}}
     return {"header": header, "plan": plan}
@@ -688,7 +709,7 @@ def main() -> None:
             "total steps must be a chunk multiple"
         # the launcher's INTEGRITY_CHECK, as the trainer's plan reads it (unset = with the check)
         state = init_state(_read_jsonl(a.pool), sched, a.seed, a.total_steps,
-                           integrity_check=integrity_check_from_env())
+                           integrity_check=schedule_integrity(sched))
         a.out.mkdir(parents=True, exist_ok=True)
         (a.out / "state.json").write_text(json.dumps(state), encoding="utf-8")
         rep = report(state)
@@ -697,7 +718,7 @@ def main() -> None:
         # feasibility: every phase must be able to fill every kind's quota
         for pi_, caps in enumerate(sched["phases"]):
             adm = admitted(state, pi_)
-            for k in KINDS:
+            for k in quotas_at(sched, a.total_steps, 0, state.get("integrity_check", True)):
                 n = sum(1 for u in adm
                         if state["tasks"][u]["task_kind"] == k)
                 need = quotas_at(sched, a.total_steps, 0,

@@ -12,6 +12,7 @@ from pathlib import Path
 
 import sp_consult as training
 from case_contracts import A4_CASE_ENVIRONMENTS
+from key_evidence import doctor_result_stage
 
 _install_lock = threading.Lock()
 _runtime = None
@@ -133,7 +134,7 @@ def _load(home, catalog):
                     return super()._search_feedback(result, error)
                 return policy.search_feedback(result, error)
 
-            def reward_chart(self):
+            def reward_chart(self, *, through_etiology=False):
                 prior = {r.rid for item, r in zip(self.ep.source_items, self.ep.records)
                          if ng.G.is_prior(ng.G.parse_timeline(item.get("timeline")))}
                 reachable = {rid for stages in self.ep.steps.values() for stage in stages for rid in stage}
@@ -148,6 +149,9 @@ def _load(home, catalog):
                 views = {}
                 require_written_finding = getattr(self, "public_policy", None) is not None
                 for item, r in zip(self.ep.source_items, self.ep.records):
+                    if through_etiology and not doctor_result_stage(
+                            item.get("stage"), physical_exam=r.l1 == "Physical_Examination"):
+                        continue
                     if r.rid not in reachable and r.rid not in prior:
                         continue
                     if require_written_finding and not (r.findings or "").strip():

@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -87,8 +88,16 @@ def verify_launch(settings):
     for name, sha in manifest["sha256"].items():
         if name.startswith("runtime/") and digest(runtime / name.removeprefix("runtime/")) != sha:
             raise ValueError(f"A4 runtime differs from the patient training pack: {name}")
+    reward_version = int(settings.get("KEY_EVIDENCE_VERSION") or 6)
+    evidence_file = "key_evidence_v7.jsonl" if reward_version == 7 else "key_evidence.jsonl"
+    if reward_version == 7:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+        import curriculum
+        schedule = curriculum.load_schedule(Path(settings["SCHEDULE"]), integrity_check=False)
+        if schedule.get("integrity_check") is not False:
+            raise ValueError("Reward v7 requires the diagnosis/abstention curriculum")
     for var, name in (("PROFILES", "profiles.jsonl"), ("A4_CATALOG", "catalog.json"),
-                      ("REQUIRED_TEST_RUBRICS", "key_evidence.jsonl")):
+                      ("REQUIRED_TEST_RUBRICS", evidence_file)):
         if digest(Path(settings[var])) != manifest["sha256"][name]:
             raise ValueError(f"{var} differs from the prepared patient pack")
     data = Path(settings["A4_DATA"])

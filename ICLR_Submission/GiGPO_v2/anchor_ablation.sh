@@ -17,7 +17,7 @@ fi
 export PROMPT_MODE=fixed DX_ADV_SCALE=2.0 LR=1e-6 GAMMA=0.99 STEP_ADV_W=1.0
 export GIGPO_MODE=mean_std_norm GIGPO_STD_FLOOR=0.125 FILTER_GROUPS=False
 export BATCH_TASKS=16 GROUP_N=9 TOTAL_STEPS=256 TEST_FREQ=32 SAVE_FREQ=32 PLATEAU_FROM=256
-export SCHEDULE="${SCHEDULE:-$GRPO_HOME/data/schedule_full256_v6_C1_sampler_off.json}"
+export GIGPO_V2_SCHEDULE_SUFFIX=_C1_sampler_off
 
 root="${RUN_DIR:-/workspace/runs}"
 prefix="${RUN_TAG:-gigpo_v2_anchor_2x2}"

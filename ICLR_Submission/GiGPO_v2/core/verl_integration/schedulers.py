@@ -51,7 +51,7 @@ class PhaseScheduler:
         # exports MAX_BATCHES_PER_ORDER, the trainer patch passes nothing
         b = max_batches_per_order if max_batches_per_order is not None \
             else os.environ.get("MAX_BATCHES_PER_ORDER") or 1
-        self.max_batches_per_order = max(1, int(b))
+        self.max_batches_per_order = 0 if self.sched.get("integrity_check") is False else max(1, int(b))
 
     def phase_at(self, step: int) -> int:
         """1-based phase index."""

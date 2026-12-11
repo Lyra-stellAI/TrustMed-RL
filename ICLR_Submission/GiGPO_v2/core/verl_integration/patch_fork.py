@@ -48,6 +48,23 @@ def _sub(path: Path, find: str, repl: str, marker: str) -> str:
     return f"  + patched: {path.name}"
 
 
+def verify_installed(fork: Path):
+    """Check the same collector and worker modules used by a real SpConsult collection."""
+    files = {HERE / "consult_rollout.py": fork / "agent_system/multi_turn_rollout/consult_rollout.py"}
+    for name in ("curriculum_sampler.py", "schedulers.py", "val_rows.py", "plan_store.py"):
+        files[HERE / name] = fork / "agent_system/curriculum" / name
+    for src in (HERE / "env_package/sp_consult").glob("*.py"):
+        files[src] = fork / "agent_system/environments/env_package/sp_consult" / src.name
+    for src, dst in files.items():
+        if not dst.is_file() or src.read_text(encoding="utf-8") != dst.read_text(encoding="utf-8"):
+            raise SystemExit(f"Stale or missing {dst}. Apply patch_fork.py --fork {fork}")
+    for rel, markers in (("agent_system/multi_turn_rollout/rollout_loop.py", ("Patch 30a", "Patch 30b")),
+                         ("verl/workers/fsdp_workers.py", ("Patch 30c", "Patch 30d", "Patch 30e"))):
+        text = (fork / rel).read_text(encoding="utf-8")
+        if any(marker not in text for marker in markers):
+            raise SystemExit(f"Collector hooks missing in {rel}. Apply patch_fork_extra.py --fork {fork}")
+
+
 def copy_modules(fork: Path) -> list[str]:
     out = []
     # env package -> agent_system/environments/env_package/sp_consult/
@@ -293,10 +310,14 @@ MAINPPO_REPL = '''        train_sampler = create_rl_sampler(config.data, train_d
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--fork", required=True, type=Path, help="verl-agent clone root")
+    ap.add_argument("--verify-installed", action="store_true", help="verify installed worker and collector code")
     a = ap.parse_args()
     fork = a.fork.resolve()
     if not (fork / "verl/trainer/main_ppo.py").exists():
         raise SystemExit(f"not a verl-agent clone: {fork}")
+    if a.verify_installed:
+        verify_installed(fork)
+        return 0
 
     print("== copy modules ==")
     for line in copy_modules(fork):

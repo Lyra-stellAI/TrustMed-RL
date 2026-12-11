@@ -21,7 +21,9 @@ row = next(pq.ParquetFile("data/rl/train.parquet").iter_batches(batch_size=1, co
 history = json.loads(row["profile"]["Case_Profile"]["OSCE_Examination"])
 ```
 
-`key_evidence.parquet` carries the original defining and major evidence annotations. Fourteen training patients have no matched reference. `panel_assets.parquet` maps image panels. The media Parquets contain the bytes, source paths and SHA-256 checksums of 26,103 clinical assets. Only the media shards use Git LFS.
+`key_evidence.parquet` contains a patient-matched `reference_v7` column for fresh training and the original `reference` column for v6 replay. The v7 bank binds evidence to the doctor’s inventory through every substage of `5_Etiology_Dx`. Coverage uses defining and major evidence first, then verified supportive evidence, then the original image-report measure. Fourteen training patients have no matched reference. `panel_assets.parquet` maps image panels. The media Parquets contain the bytes, source paths and SHA-256 checksums of 26,103 clinical assets. Only the media shards use Git LFS.
+
+The A4 inventory audit assigns 2,036 training patients to defining/major evidence, 493 to supportive evidence, and 1,851 to image-report coverage. The other 149 retain their diagnosis grade. To reproduce the counts across all three splits after setup, run `python "$GRPO_HOME/tools/audit_evidence_coverage.py" /workspace/TrustMed-RL/data/rl`.
 
 ## Prepare and run
 
