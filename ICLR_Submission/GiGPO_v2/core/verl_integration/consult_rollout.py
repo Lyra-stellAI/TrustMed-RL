@@ -669,7 +669,8 @@ def _collect(collector, gen_batch, wg, envs, mode, trace):
         row["dx_boost"] = np.bool_(bool(info_d.get("dx_boost", False)))
         row["dx_correct"] = np.bool_(bool(info_d.get("dx_correct", False)))
         row["anchor_obs"] = info_d.get("anchor_obs") or ("noanchor:%d" % i)
-        row["rewards"] = float(reward)
+        # GiGPO discounts this row reward. The episode accumulator below takes the base reward.
+        row["rewards"] = float(reward) + info_d.get("unavailable_order_penalty", 0.0)
         row["active_masks"] = True
         rows_of[i].append(row)
         infos_of[i].append(info)

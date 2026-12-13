@@ -14,11 +14,11 @@ import json, sys
 with open(sys.argv[1], encoding="utf-8") as stream:
     saved = json.load(stream)
 fields = (saved.get("CASE_ENVIRONMENT") or "legacy", saved.get("PATIENT_MODEL") or "gpt-4.1-mini",
-          str(saved.get("MAX_ITEMS_PER_ACTION") or "2"))
+          str(saved.get("MAX_ITEMS_PER_ACTION") or "2"), str(saved.get("PENALIZE_UNAVAILABLE_ORDERS") or "0"))
 sys.stdout.write("\t".join(fields))
 PY
 )" || return 1
-  IFS=$'\t' read -r saved_case_env saved_patient saved_cap <<< "$saved_settings"
+  IFS=$'\t' read -r saved_case_env saved_patient saved_cap saved_unavailable_orders <<< "$saved_settings"
   if [[ -n "${CASE_ENVIRONMENT:-}" && "$CASE_ENVIRONMENT" != "$saved_case_env" ]]; then
     echo "FATAL $case_knobs records CASE_ENVIRONMENT=$saved_case_env, requested $CASE_ENVIRONMENT" >&2
     return 1
@@ -92,6 +92,17 @@ PY
     export PANEL_ASSETS="${PANEL_ASSETS:-$A4_SOURCE/sources/panel_assets.parquet}"
     export PANEL_ASSETS_DIR="${PANEL_ASSETS_DIR:-$a4_media_root}"
     if [[ "$CASE_ENVIRONMENT" == gigpo_v2_* ]]; then
+      if [[ -f "$case_knobs" ]]; then
+        if [[ "${PENALIZE_UNAVAILABLE_ORDERS:-$saved_unavailable_orders}" != "$saved_unavailable_orders" ]]; then
+          echo "PENALIZE_UNAVAILABLE_ORDERS differs from $case_knobs" >&2; return 1
+        fi
+        PENALIZE_UNAVAILABLE_ORDERS="$saved_unavailable_orders"
+      fi
+      export PENALIZE_UNAVAILABLE_ORDERS="${PENALIZE_UNAVAILABLE_ORDERS:-1}"
+      case "$PENALIZE_UNAVAILABLE_ORDERS" in
+        0|1) ;;
+        *) echo "PENALIZE_UNAVAILABLE_ORDERS must be 0 or 1" >&2; return 1 ;;
+      esac
       v2_sha="$(python3 - "$GRPO_HOME/../GiGPO_v2/policy.py" "$case_knobs" <<'PY'
 from hashlib import sha256
 import json

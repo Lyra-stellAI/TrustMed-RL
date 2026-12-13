@@ -1511,8 +1511,43 @@ def _r11():
     check("still waiting" not in quiet, "nothing is said while replies and steps keep returning")
 
 
+@section("R12 an unavailable-order cost enters the discounted step return on every schedule")
+def _r12():
+    from unittest.mock import patch
+    from gigpo.core_gigpo import compute_step_discounted_returns
+
+    baseline = run("turns", "r12_baseline")
+    assert baseline.error is None, baseline.error
+    gamma = .99
+    base_returns = compute_step_discounted_returns(baseline.out, gamma)
+    base_courses = courses(baseline)
+    original_step = E.g.SpConsultSession.step
+
+    def charged_step(session, action):
+        obs, reward, done, info = original_step(session, action)
+        if action == ORDER_CT:
+            info["unavailable_order_penalty"] = -.0001
+        return obs, reward, done, info
+
+    with patch.object(E.g.SpConsultSession, "step", charged_step):
+        for schedule in ("legacy", "turns", "ready"):
+            sample = run(schedule, "r12_" + schedule)
+            assert sample.error is None, sample.error
+            expected = []
+            for slot, course in sorted(courses(sample).items()):
+                baseline_course = base_courses[slot]
+                for i, (before, after) in enumerate(zip(baseline_course, course)):
+                    charge = -.0001 if after["reply"] == ORDER_CT else 0.0
+                    assert abs(after["reward"] - before["reward"] - charge) < 1e-8
+                    assert after["ep_reward"] == before["ep_reward"] and after["valid"] == before["valid"]
+                    expected.append(sum(-.0001 * gamma**j for j, later in enumerate(course[i:])
+                                        if later["reply"] == ORDER_CT))
+            delta = compute_step_discounted_returns(sample.out, gamma) - base_returns
+            assert torch.allclose(delta, torch.tensor(expected), atol=1e-7, rtol=0)
+
+
 _only = os.environ.get("ONLY")
-_sections = [_p1, _p2, _p3] + ([] if RUN_SKIP else [_r1, _r2, _r3, _r4, _r5, _r6, _r7, _r8, _r9, _r10, _r11])
+_sections = [_p1, _p2, _p3] + ([] if RUN_SKIP else [_r1, _r2, _r3, _r4, _r5, _r6, _r7, _r8, _r9, _r10, _r11, _r12])
 if _only:
     _sections = [f for f in _sections if f.title.split()[0] in _only.split(",")]
 for _fn in _sections:

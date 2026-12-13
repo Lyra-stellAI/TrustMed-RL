@@ -754,7 +754,7 @@ if timing.lower() not in ("", "auto", "off", "0", "none", "false") and not re.fu
              f"word such as null or true as a value, not a file name)")
 if not os.path.isfile(os.path.join(fork, "verl", "trainer", "ppo", "ray_trainer.py")):
     sys.exit(f"FATAL verl-agent clone not found at {fork} -- set FORK_DIR")
-for rel, markers in (("agent_system/multi_turn_rollout/rollout_loop.py", ("Patch 30a", "Patch 30b")),
+for rel, markers in (("agent_system/multi_turn_rollout/rollout_loop.py", ("Patch 30a", "Patch 30b", "Patch 31: acquisition costs")),
                      ("verl/workers/fsdp_workers.py", ("Patch 30c", "Patch 30d", "Patch 30e"))):
     path = os.path.join(fork, *rel.split("/"))
     text = open(path, encoding="utf-8").read() if os.path.isfile(path) else ""
@@ -944,6 +944,9 @@ for path in dict.fromkeys((os.path.abspath(ckpt), os.path.realpath(ckpt))):
     if os.environ.get("CASE_ENVIRONMENT", "").startswith("gigpo_v2_") and (
             source.get("GIGPO_V2_POLICY_SHA") != os.environ.get("GIGPO_V2_POLICY_SHA")):
         sys.exit(f"FATAL {knobs} records a different GiGPO 2.0 prompt implementation")
+    if os.environ.get("CASE_ENVIRONMENT", "").startswith("gigpo_v2_") and (
+            str(source.get("PENALIZE_UNAVAILABLE_ORDERS") or "0") != os.environ["PENALIZE_UNAVAILABLE_ORDERS"]):
+        sys.exit(f"FATAL {knobs} records a different unavailable-order step reward")
     prev = str(source.get("INTEGRITY_CHECK") or "1")
     if prev != cur:
         sys.exit(f"FATAL integrity check differs from the run the resumed weights come from: {knobs} was launched with "
@@ -1168,7 +1171,7 @@ keys = ["ALGO","SEED_IDX","MASTER_SEED","SFT_CKPT","POOL","VAL_POOL","VAL_POOL_B
         "VAL_ROWS","VAL_TASKS","TEST_FREQ","SAVE_FREQ","MAX_KEEP","RETAIN",
         "VAL_ONLY","RESUME_FROM","RUN_GENERATION","PPO_MICRO","ENTROPY_COEFF","REF_DTYPE","FILTER_GROUPS","MAX_GEN_BATCHES","LR","KL_COEF","DONOR_LIST","DONOR_LIST_VAL","PACK_MANIFEST","PANEL_ASSETS","PANEL_POLICY","MAX_ITEMS_PER_ACTION","BLIND_CAP_MODE","ANCHOR_MODE","FALSE_MISMATCH","FALSE_OOK","ZERO_WORKUP_WRONG","FORMAT_FAILURE","WAVED_DX","COVERAGE_FLOOR","COVERAGE_POWER","GIGPO_MODE","GIGPO_STD_FLOOR","STEP_ADV_W","DX_ADV_SCALE","RESUME_MODE","METRIC",
         "DELIVER_MODE","DELIVER_CHUNK","MAX_BATCHES_PER_ORDER","ENV_MAX_STEPS",
-        "PEN_LOCAL","PEN_COEF","FORFEIT_PENALTY","GAMMA","CONCLUDE_MODE","NO_DX_FINAL","RULE_VIOLATION","INTEGRITY_CHECK",
+        "PEN_LOCAL","PEN_COEF","FORFEIT_PENALTY","PENALIZE_UNAVAILABLE_ORDERS","GAMMA","CONCLUDE_MODE","NO_DX_FINAL","RULE_VIOLATION","INTEGRITY_CHECK",
         "IMAGE_TOKEN_BUDGET","MAX_PROMPT_LEN","PROMPT_TEXT_RESERVE","MAX_MODEL_LEN","MAX_RESP_LEN",
         "REQUIRED_TEST_RUBRICS","REQUIRED_TEST_RUBRIC_SHA","KEY_EVIDENCE_VERSION","KEY_EVIDENCE_RHO","MISSING_TEST_PENALTY","LOCAL_REDUNDANT_ORDERS",
         "JUDGE","JUDGES","PATIENT_MODEL","CODE_SHA","CODE_DIRTY","CASE_ENVIRONMENT",
@@ -1228,6 +1231,7 @@ setsid python3 -m verl.trainer.main_ppo \
   +env.rollout_timing="$ROLLOUT_TIMING" \
   +env.sp_consult.profiles="$PROFILES" \
   +env.sp_consult.case_environment="$CASE_ENVIRONMENT" \
+  +env.sp_consult.penalize_unavailable_orders="${PENALIZE_UNAVAILABLE_ORDERS:-0}" \
   ${A4_HOME:++env.sp_consult.a4_home="$A4_HOME"} \
   ${A4_CATALOG:++env.sp_consult.a4_catalog="$A4_CATALOG"} \
   +env.sp_consult.out_dir="$RUN_DIR/episodes" \

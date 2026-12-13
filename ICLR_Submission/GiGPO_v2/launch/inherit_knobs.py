@@ -52,6 +52,7 @@ DEFAULTED_KEYS = {"DELIVER_MODE": "legacy", "DELIVER_CHUNK": "6", "MAX_BATCHES_P
                   # penalty inside the return stream at -0.1 with gamma 0.99
                   "REQUIRED_TEST_RUBRICS": "", "KEY_EVIDENCE_VERSION": "1",
                   "MISSING_TEST_PENALTY": "0.25", "LOCAL_REDUNDANT_ORDERS": "0",
+                  "PENALIZE_UNAVAILABLE_ORDERS": "0",
                   "PEN_LOCAL": "0", "FORFEIT_PENALTY": "-0.1", "GAMMA": "0.99",
                   # Runs predating this setting used strict validation and charged rule rejections.
                   "RULE_VIOLATION": "forfeit",

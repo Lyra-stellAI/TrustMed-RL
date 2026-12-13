@@ -41,6 +41,45 @@ def play(session, bodies):
         session.close()
 
 
+def test_unavailable_orders_change_only_step_returns(readers, use_requested_orders, tmp_path):
+    case = "PMC1242259"
+    row = a4.patient_row("profiles.jsonl", case)
+    rubric = a4.patient_row("key_evidence_v7.jsonl", case)
+    board = dict(a4.gx.REWARDS_NO_CHECK, coverage_mode="key_evidence", key_evidence_version=7)
+    bodies = ["begin_workup", "physical_examination: skin, ears, nose",
+              "order_tests: Imaging/Ultrasonography, Imaging/Computed tomography",
+              "physical_examination: skin", "consult_specialist",
+              "final_diagnosis: " + a4.gym.session_gold(row)]
+    runs = []
+    for enabled in (False, True):
+        runner = a4.a4_case_environment.load(a4.HOME, a4.DATA / "catalog.json", "gigpo_v2_fixed",
+                                             penalize_unavailable_orders=enabled)
+        session = a4.gym.SpConsultSession(a4.config(tmp_path / str(enabled)), row, a4.Patient(),
+                                          rewards=board, required_test_rubric=rubric, task_kind="answer",
+                                          episode_runner=runner.run_episode)
+        _, done = play(session, bodies)
+        record = done["record"]
+        turns = record["turns"]
+        assert turns[1]["observation"] == EMPTY_RESULT
+        assert turns[2]["staged"]["Imaging/Computed tomography"]["stage"] > 0
+        assert turns[3]["forfeit_class"] == "rule" and turns[4]["reward"] == -0.01
+        expected = [0, -.0003, -.0001, 0, 0, 0] if enabled else [0] * 6
+        assert [turn.get("unavailable_order_penalty", 0) for turn in turns] == pytest.approx(expected)
+        if enabled:
+            assert turns[1]["unavailable_doctor_categories"] == ["skin", "ears", "nose"]
+            assert turns[2]["unavailable_doctor_categories"] == ["Imaging/Ultrasonography"]
+        assert record["budgets"]["penalize_unavailable_orders"] is enabled
+        steps = a4.gx.export_steps(record, row, session.cfg, {})
+        assert all(steps[i]["valid"] for i in (1, 2, 3)) and not steps[4]["valid"]
+        runs.append((done["terminal_reward"], steps))
+    (base_terminal, base), (terminal, charged) = runs
+    assert terminal == base_terminal
+    assert [s["reward"] for s in charged] == [s["reward"] for s in base]
+    assert [s["trainer_reward"] - b["trainer_reward"] for s, b in zip(charged, base)] == pytest.approx(
+        [0, -.0003, -.0001, 0, 0, 0])
+    assert base[0]["episode_group_uid"] != charged[0]["episode_group_uid"]
+
+
 @pytest.mark.parametrize("case,route", [("PMC2438440", "supportive"), ("PMC1276822", "image_reports"),
                                         ("PMC2045102", "none")])
 def test_v7_fallback_on_released_patients(readers, tmp_path, case, route):
@@ -320,6 +359,7 @@ def test_search_exposes_evidence_and_keeps_diagnostics_private(readers, monkeypa
     assert "Finding." in turns[3]["observation"] and "excluded" not in turns[3]["observation"]
     assert all("PRIVATE" not in p and "Rely on your own knowledge" not in p for p in prompts)
     assert turns[0]["search_excluded"] == 9 and turns[1]["search_errors"] == ["PRIVATE"]
+    assert all(t.get("unavailable_order_penalty", 0) == 0 for t in turns)
 
 
 @pytest.mark.parametrize("is_train", (True, False), ids=("train", "validation"))
@@ -357,9 +397,16 @@ def test_worker_delivers_image_directly_to_specialist(readers, monkeypatch, tmp_
         _, _, _, first_info = env.step([a4.action("ask: When did it start?")])
         env.step([a4.action("begin_workup")])
         raw = a4.action("order_tests: Laboratory/Hematology")
-        obs, _, _, _ = env.step([raw])
+        obs, _, _, order_info = env.step([raw])
+        assert order_info[0].get("unavailable_order_penalty", 0) == 0
         assert obs[0]["multi_modal"] and "consult radiology" in obs[0]["text"]
         env.step([a4.action("consult_specialist: radiology")])
+        # Only the overlapping category was both requested by the doctor and executed.
+        chosen["tests"] = ["Imaging/Ultrasonography", "Laboratory/Biochemical genetics"]
+        _, episode_rewards, _, infos = env.step([a4.action(
+            "order_tests: Imaging/Ultrasonography, Imaging/Magnetic resonance imaging")])
+        assert episode_rewards[0] == 0 and infos[0]["is_action_valid"]
+        assert infos[0]["unavailable_order_penalty"] == pytest.approx(-.0001)
         env.step([a4.action("final_diagnosis: Angiosarcoma")])
         rec = json.loads(env.records_full.read_text(encoding="utf-8"))
         assert rec["models"]["patient"] == "gpt-6-luna"
@@ -372,6 +419,9 @@ def test_worker_delivers_image_directly_to_specialist(readers, monkeypatch, tmp_
         expected_anchor = readers["gigpo_v2_fixed"].core.history_fact_anchor(opening_ids)
         assert first_info[0]["anchor_obs"] == rec["turns"][0]["anchor"] == expected_anchor
         order, consult = rec["turns"][2:4]
+        edited = rec["turns"][4]
+        assert all(receipt["stage"] == 0 for receipt in edited["staged"].values())
+        assert edited["unavailable_doctor_categories"] == ["Imaging/Ultrasonography"]
         assert order["raw"] == raw and "Imaging/Computed tomography" in order["executed_raw"]
         assert consult["policy_prompt"] == obs[0]["text"] and "radiology interpretation" in consult["observation"]
         assert all(t["anchor"] for t in rec["turns"])

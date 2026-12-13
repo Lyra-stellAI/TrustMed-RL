@@ -222,7 +222,7 @@ def _load(home, catalog):
         sys.path[:] = paths
 
 
-def load(home, catalog, case_environment="testset_a4"):
+def load(home, catalog, case_environment="testset_a4", *, penalize_unavailable_orders=True):
     global _runtime
     if case_environment not in A4_CASE_ENVIRONMENTS:
         raise ValueError(f"Unknown A4 environment {case_environment!r}")
@@ -243,14 +243,16 @@ def load(home, catalog, case_environment="testset_a4"):
         from GiGPO_v2.policy import EMPTY_RESULT, policy_factory
         factory, digest = policy_factory(runtime, case_environment.removeprefix("gigpo_v2_"))
         print(f"Active RL environment {case_environment}, empty feedback {EMPTY_RESULT!r}, contract {digest[:12]}")
-        return A4Environment(runtime.core, runtime.harness, factory, digest)
+        return A4Environment(runtime.core, runtime.harness, factory, digest,
+                             penalize_unavailable_orders=penalize_unavailable_orders)
 
 
 class A4Environment:
-    def __init__(self, core, harness, policy_factory=None, policy_digest=None):
+    def __init__(self, core, harness, policy_factory=None, policy_digest=None, *, penalize_unavailable_orders=False):
         self.core = core
         self.harness = harness
         self.policy_factory, self.policy_digest = policy_factory, policy_digest
+        self.penalize_unavailable_orders = penalize_unavailable_orders
 
     def run_episode(self, cfg, row, doctor, patient, swap_pool=(), on_turn=None, **kwargs):
         if cfg.integrity_check or cfg.rule_violation != "format_only" or not cfg.rl_mode:
@@ -260,6 +262,7 @@ class A4Environment:
         ng, core = self.harness, self.core
         surface = self.policy_factory() if self.policy_factory else None
         sampled = {}
+        penalize_orders = self.penalize_unavailable_orders
 
         class Policy:
             model = doctor.model
@@ -280,6 +283,8 @@ class A4Environment:
                 executed = raw
                 if (phase == "workup" and action.error is None and action.verb in core.LIST_VERBS
                         and (action.payload or action.dropped)):
+                    if penalize_orders:
+                        sampled["requested_order"] = action
                     executed = ng.decide(self, raw, pmcid, step)
                     if "latest_order" in ng._TL.state:
                         sampled["order_entry"] = ng._TL.state.pop("latest_order")
@@ -289,6 +294,16 @@ class A4Environment:
                 return executed
 
         def record(turn):
+            requested = sampled.pop("requested_order", None)
+            if requested is not None and requested.verb == turn.get("verb"):
+                # The staged reader records stage 0 per unavailable category before it
+                # combines the public receipt. A4 can replace the doctor's list.
+                doctor_items = set(turn["payload"]).intersection(requested.payload or ())
+                unavailable = [name for name, receipt in turn.get("staged", {}).items()
+                               if name in doctor_items and receipt["stage"] == 0]
+                if unavailable:
+                    turn["unavailable_doctor_categories"] = unavailable
+                    turn["unavailable_order_penalty"] = -0.0001 * len(unavailable)
             turn.update(sampled)
             sampled.clear()
             if surface is not None:
@@ -304,4 +319,5 @@ class A4Environment:
         rec["budgets"].update(case_environment="testset_a4", decision_sha256=ng.CHOOSER.sha256)
         if surface is not None:
             surface.stamp(rec, self.policy_digest)
+            rec["budgets"]["penalize_unavailable_orders"] = penalize_orders
         return rec

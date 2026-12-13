@@ -71,7 +71,7 @@ if [[ "${1:-}" == --check ]]; then
     python3 "$GRPO_HOME/core/verl_integration/patch_fork.py" --fork "${FORK_DIR:-$PWD}" --verify-installed
   fi
   python3 "$GRPO_HOME/tools/prepare_a4_training.py" --verify-launch
-  echo "GiGPO 2.0  algorithm=$ALGO  environment=$CASE_ENVIRONMENT  anchor=$ANCHOR_MODE  reward=v$KEY_EVIDENCE_VERSION  lr=$LR  patient=$PATIENT_MODEL  max_items_per_action=$MAX_ITEMS_PER_ACTION"
+  echo "GiGPO 2.0  algorithm=$ALGO  environment=$CASE_ENVIRONMENT  anchor=$ANCHOR_MODE  reward=v$KEY_EVIDENCE_VERSION  lr=$LR  patient=$PATIENT_MODEL  max_items_per_action=$MAX_ITEMS_PER_ACTION  penalize_unavailable_orders=$PENALIZE_UNAVAILABLE_ORDERS"
   exit 0
 fi
 exec bash "$GRPO_HOME/launch/run_full256.sh"

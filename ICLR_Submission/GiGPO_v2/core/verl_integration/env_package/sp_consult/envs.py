@@ -74,7 +74,10 @@ class SpConsultMultiThreadEnv:
         self.case_core, self.episode_runner = m, None
         if self.case_environment in A4_CASE_ENVIRONMENTS:
             from a4_case_environment import load
-            runtime = load(ec.a4_home, ec.a4_catalog, self.case_environment)
+            penalize_orders = cur.read_switch(getattr(ec, "penalize_unavailable_orders", None),
+                                              "env.sp_consult.penalize_unavailable_orders")
+            runtime = load(ec.a4_home, ec.a4_catalog, self.case_environment,
+                           penalize_unavailable_orders=penalize_orders)
             self.case_core, self.episode_runner = runtime.core, runtime.run_episode
         elif self.case_environment != "legacy":
             raise ValueError(f"Unknown case environment {self.case_environment!r}")
@@ -545,6 +548,8 @@ class SpConsultMultiThreadEnv:
             out_info = {"is_action_valid": not bool(info.get("forfeit")) and not bool(info.get("redundant_order")),
                         "anchor_obs": info.get("anchor") or f"noanchor:{i}",
                         "verb": info.get("verb")}
+            if "unavailable_order_penalty" in info:
+                out_info["unavailable_order_penalty"] = info["unavailable_order_penalty"]
             if done:
                 rec = info["record"]
                 # the visit identity on the record: export groups by it

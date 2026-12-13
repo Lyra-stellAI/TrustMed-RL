@@ -612,6 +612,8 @@ def episode_group_uid(rec: dict) -> str:
     case_environment = rec["budgets"].get("case_environment")
     if case_environment in A4_CASE_ENVIRONMENTS:
         visit += "|" + case_environment
+        if rec["budgets"].get("penalize_unavailable_orders"):
+            visit += "|unavailable_orders"
     return _sha1(f'{rec["meta"]["pmcid"]}|'
                  f'{rec["budgets"].get("corrupt_seed", "0")}|'
                  f'{_sha1(rec["opening"]["answer"])}{visit}')
@@ -647,11 +649,9 @@ def export_steps(rec: dict, row: dict, cfg: Config,
 
     Every step carries two reward views (2026-09-08, plan section 5): `reward`
     is the RECORD stream (turn.reward + terminal on the last step, what the
-    composite metric sums) and `trainer_reward` is what the trainer's reward
-    stream carried -- identical unless the record was collected under
-    `budgets.local_penalty` (or pen_local=True is forced), in which case a
-    forfeit row's own -0.1 is absent from the stream (the trainer charged it on
-    the row via apply_invalid_action_penalty, flagged here as valid=False)."""
+    composite metric sums). `trainer_reward` is the immediate GiGPO reward before
+    discounting, including any recorded unavailable-order cost. When pen_local
+    is enabled, the trainer handles a format forfeit separately via valid=False."""
     if pen_local is None:
         pen_local = bool((rec.get("budgets") or {}).get("local_penalty", False))
     samples = {s["turn"]: s for s in export_episode(
@@ -688,6 +688,9 @@ def export_steps(rec: dict, row: dict, cfg: Config,
         if done:
             r += outcome
         forfeit = float(t.get("reward", 0.0)) < 0
+        trainer_reward = (r - float(t["reward"])) if (pen_local and forfeit) else r
+        if "unavailable_order_penalty" in t:
+            trainer_reward += t["unavailable_order_penalty"]
         steps.append({"pmcid": rec["meta"]["pmcid"], "episode_group_uid": uid,
                       "step_idx": t["turn"], "phase": t["phase"],
                       "anchor": t.get("anchor"),
@@ -698,7 +701,7 @@ def export_steps(rec: dict, row: dict, cfg: Config,
                       # (G6). Rounding is a reporting concern, applied downstream.
                       "reward": r, "done": done,
                       "valid": not (forfeit or (local_orders and t.get("redundant_order"))),
-                      "trainer_reward": (r - float(t.get("reward", 0.0))) if (pen_local and forfeit) else r,
+                      "trainer_reward": trainer_reward,
                       "pen_local": bool(pen_local)})
     return steps
 

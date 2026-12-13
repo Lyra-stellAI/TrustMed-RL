@@ -1026,12 +1026,21 @@ P30E_NEW = ("        # clear kv cache\n"
             "            get_torch_device().empty_cache()\n"
             "        return output\n")
 
+STEP_REWARD_LINE = "            batch.non_tensor_batch['rewards'] = torch_to_numpy(rewards, is_object=True)\n"
+UNAVAILABLE_STEP_REWARD = STEP_REWARD_LINE + """            # Patch 31: acquisition costs enter the GiGPO step return after accumulating the episode score.
+            for idx, info in enumerate(infos):
+                if isinstance(info, dict) and 'unavailable_order_penalty' in info:
+                    batch.non_tensor_batch['rewards'][idx] += info['unavailable_order_penalty']
+"""
+
 EDITS += [
     Edit("P30a collector module import", "agent_system/multi_turn_rollout/rollout_loop.py", "Patch 30a", P30A_OLD, P30A_NEW),
     Edit("P30b collection hand-over", "agent_system/multi_turn_rollout/rollout_loop.py", "Patch 30b", P30B_OLD, P30B_NEW),
     Edit("P30c rollout session methods", "verl/workers/fsdp_workers.py", "Patch 30c", P30C_OLD, P30C_NEW),
     Edit("P30d generate inside a session", "verl/workers/fsdp_workers.py", "Patch 30d", P30D_OLD, P30D_NEW),
     Edit("P30e no cache emptying inside a session", "verl/workers/fsdp_workers.py", "Patch 30e", P30E_OLD, P30E_NEW),
+    Edit("P31 unavailable order step reward", "agent_system/multi_turn_rollout/rollout_loop.py",
+         "Patch 31: acquisition costs", STEP_REWARD_LINE, UNAVAILABLE_STEP_REWARD),
 ]
 
 

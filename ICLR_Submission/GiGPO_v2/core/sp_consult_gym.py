@@ -378,6 +378,8 @@ class SpConsultSession:
                                 "forfeit": forfeit,
                                 "redundant_order": (turn.get("redundant_order")
                                                     if self.rewards.get("local_redundant_orders") else None)}
+        if "unavailable_order_penalty" in turn:
+            info["unavailable_order_penalty"] = turn["unavailable_order_penalty"]
         if turn.get("error"):
             info["error"] = turn["error"]
         if forfeit and getattr(self.cfg, "local_penalty", False):

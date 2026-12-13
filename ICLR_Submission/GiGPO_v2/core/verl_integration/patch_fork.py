@@ -58,7 +58,7 @@ def verify_installed(fork: Path):
     for src, dst in files.items():
         if not dst.is_file() or src.read_text(encoding="utf-8") != dst.read_text(encoding="utf-8"):
             raise SystemExit(f"Stale or missing {dst}. Apply patch_fork.py --fork {fork}")
-    for rel, markers in (("agent_system/multi_turn_rollout/rollout_loop.py", ("Patch 30a", "Patch 30b")),
+    for rel, markers in (("agent_system/multi_turn_rollout/rollout_loop.py", ("Patch 30a", "Patch 30b", "Patch 31: acquisition costs")),
                          ("verl/workers/fsdp_workers.py", ("Patch 30c", "Patch 30d", "Patch 30e"))):
         text = (fork / rel).read_text(encoding="utf-8")
         if any(marker not in text for marker in markers):
