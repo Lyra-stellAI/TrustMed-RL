@@ -1092,7 +1092,7 @@ for key, prev, cur, hint in (("REQUIRED_TEST_RUBRIC_SHA", k.get("REQUIRED_TEST_R
                              # which of an order's pictures ride the prompt (a run without the check; "" with it)
                              ("IMAGE_TOKEN_BUDGET", str(k.get("IMAGE_TOKEN_BUDGET") or ""), os.environ.get("IMAGE_TOKEN_BUDGET", ""), "env contract (picture budget of one prompt)"),
                              ("MAX_ITEMS_PER_ACTION", str(k.get("MAX_ITEMS_PER_ACTION") or "2"), sys.argv[3], "env contract (order cap)"),
-                             ("PATIENT_MODEL", k.get("PATIENT_MODEL") or "gpt-4.1-mini", os.environ["PATIENT_MODEL"], "simulated patient"),
+                             ("PATIENT_MODEL", k.get("PATIENT_MODEL") or "gpt-6-luna", os.environ["PATIENT_MODEL"], "simulated patient"),
                              ("METRIC", k.get("METRIC") or "terminal", sys.argv[4], "checkpoint selection metric"),
                              ("DELIVER_MODE", k.get("DELIVER_MODE") or "legacy", sys.argv[5], "env contract (image delivery)"),
                              ("MAX_BATCHES_PER_ORDER", str(k.get("MAX_BATCHES_PER_ORDER") or "1"), sys.argv[6], "env contract (batches per order)"),

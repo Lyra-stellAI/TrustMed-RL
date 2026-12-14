@@ -13,7 +13,7 @@ if [[ -f "$case_knobs" ]]; then
 import json, sys
 with open(sys.argv[1], encoding="utf-8") as stream:
     saved = json.load(stream)
-fields = (saved.get("CASE_ENVIRONMENT") or "legacy", saved.get("PATIENT_MODEL") or "gpt-4.1-mini",
+fields = (saved.get("CASE_ENVIRONMENT") or "legacy", saved.get("PATIENT_MODEL") or "gpt-6-luna",
           str(saved.get("MAX_ITEMS_PER_ACTION") or "2"), str(saved.get("PENALIZE_UNAVAILABLE_ORDERS") or "0"))
 sys.stdout.write("\t".join(fields))
 PY

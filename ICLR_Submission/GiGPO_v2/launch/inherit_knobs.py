@@ -42,10 +42,11 @@ OPTIONAL_KEYS = ("GIGPO_MODE", "GIGPO_STD_FLOOR", "STEP_ADV_W", "METRIC",
                  # whatever MAX_PROMPT_LEN the evaluating shell happens to carry ("" = a gated run: unset)
                  "IMAGE_TOKEN_BUDGET", "A4_HOME", "A4_SOURCE", "A4_DATA", "A4_CATALOG", "GIGPO_V2_POLICY_SHA",
                  "PROFILES", "IMAGES_DIR", "PANEL_ASSETS_DIR")
-# env-contract knobs that acquired a NEW launcher default after runs without them were recorded:
-# absent => the value those runs actually played under
+# Fallbacks for settings absent from older launch manifests.
 DEFAULTED_KEYS = {"DELIVER_MODE": "legacy", "DELIVER_CHUNK": "6", "MAX_BATCHES_PER_ORDER": "1",
-                  "CASE_ENVIRONMENT": "legacy", "PATIENT_MODEL": "gpt-4.1-mini",
+                  "CASE_ENVIRONMENT": "legacy",
+                  # Use Luna for live patient calls when the run did not record a model.
+                  "PATIENT_MODEL": "gpt-6-luna",
                   # 2026-09-08: a run recorded before the exponent knob priced coverage linearly
                   "COVERAGE_POWER": "1.0",
                   # 2026-09-08 forfeit charging + discount: a run recorded before these knobs charged the

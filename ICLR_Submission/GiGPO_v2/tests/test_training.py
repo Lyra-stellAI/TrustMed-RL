@@ -427,6 +427,28 @@ def test_search_exposes_evidence_and_keeps_diagnostics_private(readers, monkeypa
     assert all(t.get("unavailable_order_penalty", 0) == 0 for t in turns)
 
 
+def test_standalone_and_batch_patients_use_luna(tmp_path):
+    core = a4.sp_consult
+    cfg = core.Config(profiles=tmp_path / "profiles.jsonl", out=tmp_path, max_attempts=1)
+    assert cfg.patient_model == "gpt-6-luna"
+    requests = []
+
+    def capture(body):
+        requests.append(body)
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="{}"))],
+                               usage=SimpleNamespace(prompt_tokens=4, completion_tokens=1))
+
+    for rl_mode in (False, True):
+        agent = core.LLMAgent(replace(cfg, rl_mode=rl_mode), "patient", cfg.patient_model,
+                              "http://127.0.0.1:1/v1", cfg.patient_temperature, lambda _: None,
+                              json_mode=True, transport=capture)
+        agent.complete([{"role": "user", "content": "Opening"}], "test", "opening")
+    assert len(requests) == 2
+    for body in requests:
+        assert body["model"] == "gpt-6-luna" and "temperature" not in body
+        assert body["response_format"] == {"type": "json_object"}
+
+
 @pytest.mark.parametrize("is_train", (True, False), ids=("train", "validation"))
 def test_worker_delivers_image_directly_to_specialist(readers, monkeypatch, tmp_path, is_train):
     import httpx
@@ -478,6 +500,7 @@ def test_worker_delivers_image_directly_to_specialist(readers, monkeypatch, tmp_
         assert len(requests) >= 2
         for path, body in requests:
             assert path == "/v1/responses" and body["model"] == "gpt-6-luna"
+            assert "temperature" not in body
             assert body["text"]["format"] == {"type": "json_object"} and body["store"] is False
         opening_ids = {f["fact_id"] for f in rec["deck_final"]["known_facts"] if f["section"] == "Demographics"}
         opening_ids.update(rec["opening"]["used_fact_ids"])

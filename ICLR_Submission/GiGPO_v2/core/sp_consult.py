@@ -16,7 +16,7 @@ and emits exactly one <action>verb: payload</action>. Seven verbs:
 
 Phase 1 ends at the FIRST non-ask action (min MIN_ASKS asks enforced). The
 episode deck (facts revealed, unknown topics, no-new-fact streak) is
-code-owned; the patient agent (gpt-4.1-mini, JSON) is grounded only in the
+code-owned; the patient agent (gpt-6-luna, JSON) is grounded only in the
 flattened Encounter_Context + Patient_Actor facts.
 
 Ordering is deterministic — no results-clerk LLM. Every profile record is
@@ -332,7 +332,7 @@ class Config:
     profiles: Path
     out: Path
     doctor_model: str = "Qwen/Qwen3-VL-8B-Instruct"
-    patient_model: str = "gpt-4.1-mini"
+    patient_model: str = RL_PATIENT_MODEL
     patient_temperature: float = 0.4        # Sampling temperature for patient models that take it.
     doctor_base_url: str | None = None      # OpenAI-compatible (vLLM) endpoint
     patient_base_url: str | None = None
@@ -2493,7 +2493,8 @@ class LLMAgent:
 
     def _request_completion(self, messages: list[dict]) -> tuple[str, int, int, int]:
         options = {"service_tier": self.cfg.service_tier} if self.cfg.service_tier else {}
-        if self.name == "patient" and self.cfg.rl_mode and self.model == "gpt-6-luna" and self.transport is None:
+        luna_patient = self.name == "patient" and self.model == "gpt-6-luna"
+        if luna_patient and self.cfg.rl_mode and self.transport is None:
             if self.json_mode:
                 options["text"] = {"format": {"type": "json_object"}}
             rsp = self.client.responses.create(model=self.model, input=messages, store=False,
@@ -2504,7 +2505,7 @@ class LLMAgent:
 
         kwargs = dict(model=self.model, messages=messages,
                       max_completion_tokens=self.cfg.max_output_tokens, **options)
-        if not re.match(r"gpt-5|o\d", self.model):
+        if not luna_patient and not re.match(r"gpt-5|o\d", self.model):
             kwargs["temperature"] = self.temperature
         if self.json_mode:
             kwargs["response_format"] = {"type": "json_object"}
@@ -4177,7 +4178,7 @@ def ask_patient(cfg: Config, ep: Episode, patient: LLMAgent, convo: list[dict],
 
 def load_or_make_opening(cfg: Config, ep: Episode, patient, convo, stats,
                          ask=ask_patient) -> dict:
-    """The opening statement, frozen per (pmcid, corrupt_seed) under rl_mode.
+    """The opening statement, frozen per patient model, case and seed under rl_mode.
 
     GiGPO groups the N rollouts of one episode by state, and the anchor state s1
     has to be identical across the group. Demographics and the prompt already
@@ -4185,7 +4186,9 @@ def load_or_make_opening(cfg: Config, ep: Episode, patient, convo, stats,
     start from its own s1 and the group would never form."""
     if not (cfg.freeze_opening or cfg.rl_mode):
         return ask(cfg, ep, patient, convo, None, stats)
-    cache = cfg.state / "openings" / f"{ep.pmcid}_{cfg.corrupt_seed}.json"
+    model = getattr(patient, "model", cfg.patient_model)
+    model_id = hashlib.sha256(model.encode()).hexdigest()[:16]
+    cache = cfg.state / "openings" / model_id / f"{ep.pmcid}_{cfg.corrupt_seed}.json"
     if cache.exists():
         return json.loads(cache.read_text(encoding="utf-8"))
     opening = ask(cfg, ep, patient, convo, None, stats)
@@ -6122,7 +6125,7 @@ def main() -> None:
     p.add_argument("--profiles", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--doctor-model", default=d["doctor_model"])
-    p.add_argument("--patient-model", help=f"simulated patient (RL default {RL_PATIENT_MODEL})")
+    p.add_argument("--patient-model", default=d["patient_model"], help="simulated patient (default %(default)s)")
     p.add_argument("--doctor-base-url", default=d["doctor_base_url"])
     p.add_argument("--patient-base-url", default=d["patient_base_url"])
     p.add_argument("--service-tier", default=d["service_tier"])
@@ -6244,7 +6247,7 @@ def main() -> None:
                         "full (the validator's words); recorded in budgets as "
                         "refusal_text")
     p.add_argument("--freeze-opening", action="store_true",
-                   help="cache the opening statement per (pmcid, corrupt-seed) "
+                   help="cache the opening statement per (patient model, pmcid, corrupt-seed) "
                         "so a GiGPO episode group shares one s1 (implied by "
                         "--rl-mode)")
     p.add_argument("--rollouts", type=int, default=d["rollouts"],
@@ -6256,7 +6259,7 @@ def main() -> None:
     p.add_argument("--workers", type=int, default=d["workers"])
     a = p.parse_args()
     if a.rl_mode:
-        d.update(patient_model=RL_PATIENT_MODEL, max_items_per_action=RL_MAX_ITEMS_PER_ACTION)
+        d["max_items_per_action"] = RL_MAX_ITEMS_PER_ACTION
     cfg = Config(profiles=a.profiles, out=a.out, doctor_model=a.doctor_model,
                  patient_model=a.patient_model or d["patient_model"],
                  max_items_per_action=(d["max_items_per_action"] if a.max_items_per_action is None
