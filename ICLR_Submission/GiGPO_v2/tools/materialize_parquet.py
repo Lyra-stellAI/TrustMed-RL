@@ -40,6 +40,26 @@ def json_line(stream, line):
     stream.write(line.encode("utf-8") + b"\n")
 
 
+def restore_course_sources(source, output, manifest):
+    """Older prepared caches lack the native specimen and clinical-response timestamps."""
+    for split, name in (("train", "rl_train_cases.jsonl"), ("val", "validation/rl_val_cases.jsonl"),
+                        ("val_extended", "validation/rl_val_extended_cases.jsonl")):
+        dest = output / name
+        if dest.is_file():
+            continue
+        parquet = source / f"{split}.parquet"
+        require_hash(parquet, manifest["files"][parquet.name]["sha256"])
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=dest.parent) as temp:
+            pending = Path(temp) / dest.name
+            with pending.open("wb") as stream:
+                for row in records(parquet, ["case_id", "profile"]):
+                    case = {k: json.loads(v) for k, v in row["profile"]["Case_Profile"].items() if v}
+                    native = {"case_id": row["case_id"], "profile": {"Case_Profile": case}}
+                    json_line(stream, json.dumps(native, ensure_ascii=False, separators=(",", ":")))
+            os.replace(pending, dest)
+
+
 def build(source, manifest, stage, runtime):
     data = stage / "a4_training"
     sources = stage / "sources"
@@ -131,6 +151,7 @@ def materialize(source, cache, runtime=None):
         return marker.is_file() and marker.read_text("ascii") == version
 
     if complete():
+        restore_course_sources(source, output, manifest)
         return output
     runtime = runtime or Path(__file__).resolve().parents[1] / "a4"
     print("Preparing the GiGPO v2 Parquet data in " + str(cache), file=sys.stderr, flush=True)
@@ -138,12 +159,14 @@ def materialize(source, cache, runtime=None):
         stage = Path(temp) / "pack"
         stage.mkdir()
         build(source, manifest, stage, runtime)
+        restore_course_sources(source, stage, manifest)
         (stage / ".complete").write_text(version, encoding="ascii")
         try:
             stage.rename(output)
         except OSError:
             if not complete():
                 raise
+            restore_course_sources(source, output, manifest)
     return output
 
 

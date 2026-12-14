@@ -42,9 +42,9 @@ def _load(home, catalog):
             raise RuntimeError("A different evaluation harness was already imported in this worker")
         prompts = home / "runs/testset_1519_sol_a4/prompts"
         ng.OWN, _ = ng.own_flags(["--arm", "decision", "--prompt", str(prompts / "first_turn.txt"),
-                                  "--prompt-later", str(prompts / "turn2_onward.txt"), "--all-stages", "all",
+                                  "--prompt-later", str(prompts / "turn2_onward.txt"),
                                   "--strict-after", "2", "--exam-cap", "3", "--over-workup-after", "-1"])
-        ng.TOGETHER = {"all"}
+        ng.TOGETHER = set()
         ng.CHOOSER = decision.Chooser(home / "models/A4_seed41_bce_brier.pt")
         menu = [dict(item, examples=[]) for item in ng.CHOOSER.doctor_catalog]
         compiler = jinja2.Environment(trim_blocks=True, lstrip_blocks=True, undefined=jinja2.StrictUndefined)
@@ -71,7 +71,17 @@ def _load(home, catalog):
         reader_spec.loader.exec_module(ng.R)
         ng.G._BASE_PARSE_DOCTOR = functools.partial(parse, allow_square_brackets=True)
         ng.G._make_run_episode = ng.make
-        ng.install(order_level="hospital", catalog=catalog, max_categories=3, max_tests=3)
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+        from GiGPO_v2.core import clinical_timeline
+        ng.timeline_module = clinical_timeline
+        # Some evaluator snapshots import the timeline by its flat module name.
+        previous_timeline = sys.modules.get("clinical_timeline")
+        sys.modules["clinical_timeline"] = clinical_timeline
+        try:
+            ng.install(order_level="hospital", catalog=catalog, max_categories=3, max_tests=3)
+        finally:
+            if previous_timeline is not None:
+                sys.modules["clinical_timeline"] = previous_timeline
 
         a4_adaptive_rule, a4_selector_turn = ng.adaptive_rule, ng.CHOOSER._as_trained
 
@@ -86,6 +96,13 @@ def _load(home, catalog):
 
         ng.adaptive_rule = adaptive_rule
         ng.CHOOSER._as_trained = selector_turn
+
+        # Both the training reader and the evaluator use the same availability
+        # rules. Keep frozen harness snapshots usable with previously made rows.
+        patient_root = home.parents[1]
+        clinical_timeline.install(ng, (patient_root / "rl_train_cases.jsonl",
+                                      patient_root / "validation/rl_val_cases.jsonl",
+                                      patient_root / "validation/rl_val_extended_cases.jsonl"))
 
         class RewardEnvironment(core.Env):
             def __init__(self, cfg, ep, swap_pool=()):
@@ -136,8 +153,11 @@ def _load(home, catalog):
 
             def reward_chart(self, *, through_etiology=False):
                 prior = {r.rid for item, r in zip(self.ep.source_items, self.ep.records)
-                         if ng.G.is_prior(ng.G.parse_timeline(item.get("timeline")))}
+                         if ng.G.is_prior(ng.G.parse_timeline(item.get("report_timeline") or item.get("timeline")))}
                 reachable = {rid for stages in self.ep.steps.values() for stage in stages for rid in stage}
+                if getattr(self, "timeline", None) is not None:
+                    reachable.intersection_update(self.timeline.available)
+                    prior = {rid for rid in prior if self.timeline.available.get(rid) == 0}
                 shown = prior | self.released
                 for rid in self.text_result_ids:
                     lines = self.ep.lines.get(rid, ())
@@ -175,7 +195,7 @@ def _load(home, catalog):
             policy = _public_policy.get()
             if policy is None:
                 return a4_workup(*args, **kwargs)
-            return policy.workup(core, *args, **kwargs)
+            return clinical_timeline.workup_prompt(policy.workup(core, *args, **kwargs))
 
         def conclude_menu(cfg, searches_done=0, wk_used=0):
             policy = _public_policy.get()
@@ -317,6 +337,7 @@ class A4Environment:
         finally:
             _public_policy.reset(token)
         rec["budgets"].update(case_environment="testset_a4", decision_sha256=ng.CHOOSER.sha256)
+        ng.timeline_module.stamp(rec, ng._TL.env)
         if surface is not None:
             surface.stamp(rec, self.policy_digest)
             rec["budgets"]["penalize_unavailable_orders"] = penalize_orders

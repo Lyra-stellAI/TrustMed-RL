@@ -41,14 +41,74 @@ def play(session, bodies):
         session.close()
 
 
+@pytest.mark.parametrize("mode", ("fixed", "adaptive"))
+@pytest.mark.parametrize("case", ("PMC1242259", "PMC2438440"))
+def test_intervention_reaches_the_next_doctor_decision(readers, use_requested_orders, monkeypatch, tmp_path, mode, case):
+    runner = readers["gigpo_v2_" + mode]
+    row = a4.patient_row("profiles.jsonl", case)
+    rubric = a4.patient_row("key_evidence_v7.jsonl", case)
+    board = dict(a4.gx.REWARDS_NO_CHECK, coverage_mode="key_evidence", key_evidence_version=7)
+    session = a4.gym.SpConsultSession(a4.config(tmp_path), row, a4.Patient(), rewards=board,
+                                      task_kind="answer", required_test_rubric=rubric, episode_runner=runner.run_episode)
+    ct = "Imaging/Computed tomography"
+    if case == "PMC1242259":
+        # A4 replaces the proposed test with a CT documented before and after surgery.
+        choice = dict(tests=[ct], exams=[], scores={}, top={}, n_history=0, n_workup=0, seconds=0.0)
+        monkeypatch.setattr(runner.harness.CHOOSER, "choose", lambda *a, **kw: choice)
+        orders = ["Laboratory/Hematology", ct]
+        trigger, reason, procedure = 1, "test_before_and_after", "Exploratory laparotomy"
+    else:
+        # CT and MRI together exhaust this patient's baseline workup.
+        orders = [ct, "Imaging/Magnetic resonance imaging"]
+        trigger, reason, procedure = 2, "all_pre_update_tests_ordered", "Functional endoscopic sinus surgery"
+    prompts, info = play(session, ["begin_workup", *["order_tests: " + item for item in orders],
+                                   "final_diagnosis: " + a4.gym.session_gold(row)])
+    record = info["record"]
+    turns = record["turns"]
+    update = turns[trigger]
+    assert update["timeline"]["advance_reason"] == reason
+    assert procedure not in prompts[trigger] and procedure in prompts[trigger + 1]
+    assert "Intervention performed" in update["observation"]
+    assert update["observation"].index("Imaging/") < update["observation"].index(procedure)
+    assert sum(procedure in t.get("observation", "") for t in turns) == 1
+    if case == "PMC1242259":
+        assert update["payload"] == [ct] and update["order_entry"]["kept"] == "entry"
+        assert update["timeline"]["image_events"] == ["IMG-02"]
+        assert not turns[2]["timeline"]["returned"]  # A further surgery precedes the next CT.
+    else:
+        assert turns[1]["timeline"]["after"] == 0 and turns[2]["timeline"]["written_events"] == ["IMG-02"]
+    assert [s["prompt"] for s in a4.gx.export_steps(record, row, session.cfg, {})] == prompts
+
+
+def test_followup_ct_is_returned_on_a_separate_order(readers, use_requested_orders, tmp_path):
+    runner = readers["gigpo_v2_fixed"]
+    row = a4.patient_row("profiles.jsonl", "PMC1276822")
+    rubric = a4.patient_row("key_evidence_v7.jsonl", "PMC1276822")
+    cfg = a4.config(tmp_path)
+    board = dict(a4.gx.REWARDS_NO_CHECK, coverage_mode="key_evidence", key_evidence_version=7)
+    session = a4.gym.SpConsultSession(cfg, row, a4.Patient(), rewards=board, task_kind="answer",
+                                      required_test_rubric=rubric, episode_runner=runner.run_episode)
+    order = "order_tests: Imaging/Computed tomography"
+    prompts, info = play(session, ["begin_workup", order, order, "final_diagnosis: " + a4.gym.session_gold(row)])
+    first, repeat = info["record"]["turns"][1:3]
+    assert first["timeline"]["image_events"] == ["IMG-01"] and not first["timeline"]["written_events"]
+    assert first["timeline"]["advance_reason"] == "test_before_and_after" and "Fine-needle aspiration" in prompts[2]
+    assert repeat["timeline"]["written_events"] == ["IMG-03"]
+    env = runner.core.Env(cfg, runner.core.parse_profile(row, cfg))
+    for rid in repeat["timeline"]["returned"]:
+        reported = env.timeline.available[rid]
+        assert first["timeline"]["after"] <= env.timeline.collected.get(rid, reported) <= reported
+        assert reported <= repeat["timeline"]["ordered_at"]
+
+
 def test_unavailable_orders_change_only_step_returns(readers, use_requested_orders, tmp_path):
     case = "PMC1242259"
     row = a4.patient_row("profiles.jsonl", case)
     rubric = a4.patient_row("key_evidence_v7.jsonl", case)
     board = dict(a4.gx.REWARDS_NO_CHECK, coverage_mode="key_evidence", key_evidence_version=7)
-    bodies = ["begin_workup", "physical_examination: skin, ears, nose",
+    bodies = ["begin_workup", "physical_examination: skin, ears, nose", "physical_examination: skin",
               "order_tests: Imaging/Ultrasonography, Imaging/Computed tomography",
-              "physical_examination: skin", "consult_specialist",
+              "consult_specialist",
               "final_diagnosis: " + a4.gym.session_gold(row)]
     runs = []
     for enabled in (False, True):
@@ -61,13 +121,13 @@ def test_unavailable_orders_change_only_step_returns(readers, use_requested_orde
         record = done["record"]
         turns = record["turns"]
         assert turns[1]["observation"] == EMPTY_RESULT
-        assert turns[2]["staged"]["Imaging/Computed tomography"]["stage"] > 0
-        assert turns[3]["forfeit_class"] == "rule" and turns[4]["reward"] == -0.01
-        expected = [0, -.0003, -.0001, 0, 0, 0] if enabled else [0] * 6
+        assert turns[3]["staged"]["Imaging/Computed tomography"]["stage"] > 0
+        assert turns[2]["forfeit_class"] == "rule" and turns[4]["reward"] == -0.01
+        expected = [0, -.0003, 0, -.0001, 0, 0] if enabled else [0] * 6
         assert [turn.get("unavailable_order_penalty", 0) for turn in turns] == pytest.approx(expected)
         if enabled:
             assert turns[1]["unavailable_doctor_categories"] == ["skin", "ears", "nose"]
-            assert turns[2]["unavailable_doctor_categories"] == ["Imaging/Ultrasonography"]
+            assert turns[3]["unavailable_doctor_categories"] == ["Imaging/Ultrasonography"]
         assert record["budgets"]["penalize_unavailable_orders"] is enabled
         steps = a4.gx.export_steps(record, row, session.cfg, {})
         assert all(steps[i]["valid"] for i in (1, 2, 3)) and not steps[4]["valid"]
@@ -76,7 +136,7 @@ def test_unavailable_orders_change_only_step_returns(readers, use_requested_orde
     assert terminal == base_terminal
     assert [s["reward"] for s in charged] == [s["reward"] for s in base]
     assert [s["trainer_reward"] - b["trainer_reward"] for s, b in zip(charged, base)] == pytest.approx(
-        [0, -.0003, -.0001, 0, 0, 0])
+        [0, -.0003, 0, -.0001, 0, 0])
     assert base[0]["episode_group_uid"] != charged[0]["episode_group_uid"]
 
 
@@ -172,7 +232,7 @@ def test_history_study_keeps_exact_peers_and_matches_directly():
 
 def test_modes_share_public_transcript_and_reward(readers, use_requested_orders, tmp_path):
     bodies = ["begin_workup", "order_tests: Imaging/Ultrasonography", "physical_examination: skin",
-              "order_tests: Imaging/Magnetic resonance imaging, Pathology/Immunohistochemistry",
+              "order_tests: Imaging/Magnetic resonance imaging, Imaging/Computed tomography",
               "abstention: mismatch", "consult_specialist", "final_diagnosis: Angiosarcoma"]
     def run(name):
         sess = a4.session(readers[name], tmp_path / name, turns=5)
@@ -191,7 +251,7 @@ def test_modes_share_public_transcript_and_reward(readers, use_requested_orders,
             assert rec["turns"][1]["reward"] == rec["turns"][2]["reward"] == 0
             mixed = rec["turns"][3]["observation"]
             assert "Imaging/Magnetic resonance imaging: " + EMPTY_RESULT in mixed
-            assert "Pathology/Immunohistochemistry — " in mixed
+            assert "Imaging/Computed tomography — " in mixed
             assert rec["turns"][4]["reward"] == 0 and rec["turns"][4]["forfeit_class"] == "rule"
             assert rec["turns"][5]["reward"] == pytest.approx(-.01)
             rates = rec["metrics"]["key_evidence"]
@@ -206,7 +266,7 @@ def test_modes_share_public_transcript_and_reward(readers, use_requested_orders,
     # Workers running simultaneous episodes must not share a prompt mode or a streak.
     with ThreadPoolExecutor(max_workers=3) as pool:
         legacy, fixed, adaptive = pool.map(run, readers)
-    assert "This test is not available." in legacy[1]["turns"][1]["observation"]
+    assert "No report available at this time." in legacy[1]["turns"][1]["observation"]
     assert legacy[1]["metrics"]["strict_prompts"] > 0
     assert [i for i, p in enumerate(adaptive[0]) if REMINDER in p] == [3]
     assert fixed[0] == [p.replace(REMINDER + "\n", "") for p in adaptive[0]]
@@ -310,10 +370,15 @@ def test_image_only_source_can_never_release_a_written_finding(readers, tmp_path
     ep = runtime.core.parse_profile(a4.patient_row("profiles.jsonl", "PMC3412739"), cfg)
     item = "Laboratory/Cytogenetics"
     # Isolate the real image-only study from a mixed category in this case.
-    blank = next(r for r in ep.records if r.asset_path and not r.findings.strip())
     token = a4.a4_case_environment._public_policy.set(runtime.policy_factory())
     try:
         env = runtime.core.Env(cfg, ep)
+        # The image budget applies once the study and its shared figure
+        # have reached their documented reporting encounter.
+        blank = next(r for r in ep.records if r.asset_path and not r.findings.strip()
+                     and env.image_visit[r.asset_path] < len(env.timeline.visits))
+        for _ in range(env.image_visit[blank.asset_path]):
+            env._advance()
         env._stages = lambda *args: [[blank]]
         obs, parts, extras = env.execute("order_tests", [item])
         assert "(no findings text)" not in obs and extras["staged"][item]["closed"]

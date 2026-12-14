@@ -113,10 +113,18 @@ def test_adaptive_credit_and_replay(runtime, monkeypatch, tmp_path):
     # The separate test above exercises the unmodified checkpoint on both verbs.
     choice = dict(tests=[], exams=[], scores={}, top={}, n_history=0, n_workup=0, seconds=0.0)
     monkeypatch.setattr(runtime.harness.CHOOSER, "choose", lambda *args, **kwargs: choice)
-    sess = session(runtime, tmp_path)
-    bodies = ["begin_workup", "order_tests: Imaging/Ultrasonography", "physical_examination: skin",
-              "order_tests: Pathology/Immunohistochemistry", "consult_specialist",
+    order = "order_tests: Pathology/Immunohistochemistry"
+    cfg = config(tmp_path)
+    profile = runtime.core.parse_profile(patient_row("profiles.jsonl", "PMC1242259"), cfg)
+    chart = runtime.core.Env(cfg, profile)
+    first_report = min(chart.timeline.available[rid] for group in profile.steps["test:pathology/immunohistochemistry"]
+                       for rid in group if rid in chart.timeline.available)
+    assert first_report > 0
+    bodies = ["begin_workup", "order_tests: Imaging/Ultrasonography", "physical_examination: skin", order,
+              *(["reassess: Abdominal mass of uncertain cause"] * first_report), order, "consult_specialist: pathology",
+              "consult_specialist",
               "final_diagnosis: Angiosarcoma | alternative", "final_diagnosis: Angiosarcoma"]
+    sess = session(runtime, tmp_path, turns=len(bodies) + 2)
     try:
         request, _ = sess.reset()
         prompts, infos = [], []
@@ -127,10 +135,13 @@ def test_adaptive_credit_and_replay(runtime, monkeypatch, tmp_path):
         assert done
         rec = infos[-1]["record"]
         strict = runtime.harness.strict_text()
-        assert [i for i, p in enumerate(prompts) if strict in p] == [3]
-        assert rec["metrics"]["strict_prompts"] == 1
-        assert rec["turns"][4]["reward"] == pytest.approx(-0.01)
-        assert rec["turns"][5]["reward"] == 0
+        assert rec["turns"][3]["timeline"]["returned"] == []
+        assert rec["turns"][-5]["timeline"]["returned"]
+        assert rec["turns"][-4]["timeline"]["written_events"] == ["PATH-06"]
+        assert strict in prompts[3] and strict not in prompts[-3]
+        assert rec["metrics"]["strict_prompts"] == sum(strict in p for p in prompts)
+        assert rec["turns"][-3]["reward"] == pytest.approx(-0.01)
+        assert rec["turns"][-2]["reward"] == 0
         m = rec["metrics"]["key_evidence"]
         assert m["defining_available"] and m["major_available"]
         assert m["defining_observed"] + m["major_observed"] > 0
@@ -177,8 +188,11 @@ def test_collector_records_the_sampled_action_and_attached_image(runtime, monkey
         assert consult["policy_prompt"] == obs[0]["text"]
         assert all(Path(path).is_file() for path in consult["policy_images"])
         assert len(consult["policy_asset_ids"]) == len(obs[0]["multi_modal"])
+        assert consult["timeline"]["written_events"] == ["IMG-02"]
         m = rec["metrics"]["key_evidence"]
-        assert m["defining_observed"] + m["major_observed"] > 0
+        # The rubric credits the later CT (IMG-04). Only IMG-02 was interpreted.
+        assert m["major_available"] > 0
+        assert m["defining_observed"] + m["major_observed"] == 0
         assert rec["metrics"]["reward_matrix"]["key_evidence_version"] == 6
         assert all(t.get("anchor") for t in rec["turns"])
     finally:

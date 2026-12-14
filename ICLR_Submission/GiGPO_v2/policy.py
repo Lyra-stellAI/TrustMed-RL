@@ -214,9 +214,15 @@ def policy_factory(runtime, mode):
     menu = "\n".join(f"{item['action']} — {item['description']}"
                      for item in runtime.harness.CHOOSER.doctor_catalog if item["function"] == "order_tests")
     # Identifies the prompt and observation implementation, menu, and selected mode.
-    code = Path(__file__).read_text(encoding="utf-8").encode()
+    code_sha = implementation_sha()
     expected = os.environ.get("GIGPO_V2_POLICY_SHA")
-    if expected and sha256(code).hexdigest() != expected:
+    if expected and code_sha != expected:
         raise ValueError("GiGPO 2.0 worker prompt implementation differs from the launch manifest")
-    digest = sha256(code + b"\0" + menu.encode() + b"\0" + mode.encode()).hexdigest()
+    digest = sha256(code_sha.encode() + b"\0" + menu.encode() + b"\0" + mode.encode()).hexdigest()
     return partial(PublicPolicy, mode, menu, runtime.harness.exam_cap), digest
+
+
+def implementation_sha():
+    policy = Path(__file__).resolve()
+    sources = (policy, policy.parent / "core/clinical_timeline.py")
+    return sha256(b"\0".join(p.read_text(encoding="utf-8").encode() for p in sources)).hexdigest()

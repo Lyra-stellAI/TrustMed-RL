@@ -612,6 +612,8 @@ def episode_group_uid(rec: dict) -> str:
     case_environment = rec["budgets"].get("case_environment")
     if case_environment in A4_CASE_ENVIRONMENTS:
         visit += "|" + case_environment
+        if rec["budgets"].get("staged_release") == "patient-timeline/2":
+            visit += "|" + rec["budgets"]["staged_rule_sha"]
         if rec["budgets"].get("penalize_unavailable_orders"):
             visit += "|unavailable_orders"
     return _sha1(f'{rec["meta"]["pmcid"]}|'

@@ -58,6 +58,13 @@ PY
     if [[ -f "$A4_SOURCE/train.parquet" ]]; then
       A4_SOURCE="$(python3 "$GRPO_HOME/tools/materialize_parquet.py" "$A4_SOURCE")" || return 1
       export A4_SOURCE
+    elif [[ -f "$A4_SOURCE/.complete" && -f "$release_root/train.parquet" &&
+            ( ! -f "$A4_SOURCE/rl_train_cases.jsonl" || ! -f "$A4_SOURCE/validation/rl_val_cases.jsonl" ||
+              ! -f "$A4_SOURCE/validation/rl_val_extended_cases.jsonl" ) ]]; then
+      if [[ "$(cat "$A4_SOURCE/.complete")" == "$(sha256sum "$release_root/manifest.json" | cut -d' ' -f1)" ]]; then
+        A4_SOURCE="$(python3 "$GRPO_HOME/tools/materialize_parquet.py" "$release_root" --cache-dir "$(dirname "$A4_SOURCE")")" || return 1
+        export A4_SOURCE
+      fi
     fi
     export A4_DATA="${A4_DATA:-$A4_SOURCE/a4_training}"
     if [[ ! -f "$A4_DATA/manifest.json" ]]; then
@@ -104,13 +111,14 @@ PY
         *) echo "PENALIZE_UNAVAILABLE_ORDERS must be 0 or 1" >&2; return 1 ;;
       esac
       v2_sha="$(python3 - "$GRPO_HOME/../GiGPO_v2/policy.py" "$case_knobs" <<'PY'
-from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import sys
 policy, stamp = map(Path, sys.argv[1:])
-digest = sha256(policy.read_text(encoding="utf-8").encode()).hexdigest()
+sys.path.insert(0, str(policy.parent))
+from policy import implementation_sha
+digest = implementation_sha()
 expected = os.environ.get("GIGPO_V2_POLICY_SHA")
 if stamp.is_file():
     expected = json.loads(stamp.read_text(encoding="utf-8"))["GIGPO_V2_POLICY_SHA"]
