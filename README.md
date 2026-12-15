@@ -23,7 +23,7 @@ history = json.loads(row["profile"]["Case_Profile"]["OSCE_Examination"])
 
 `key_evidence.parquet` contains a patient-matched `reference_v7` column for fresh training and the original `reference` column for v6 replay. The v7 bank binds evidence to the doctor’s inventory through every substage of `5_Etiology_Dx`. Coverage uses defining and major evidence first, then verified supportive evidence, then the original image-report measure. Fourteen training patients have no matched reference. `panel_assets.parquet` maps image panels. The media Parquets contain the bytes, source paths and SHA-256 checksums of 26,103 clinical assets. Only the media shards use Git LFS.
 
-The timeline-aware A4 inventory audit assigns 2,035 training patients to defining/major evidence, 494 to supportive evidence, and 1,851 to image-report coverage. The other 149 retain their diagnosis grade. To reproduce the counts across all three splits after setup, run `python "$GRPO_HOME/tools/audit_evidence_coverage.py" /workspace/TrustMed-RL/data/rl`.
+The A4 inventory audit found 1,329 training patients with both defining and major findings, 69 with defining only, and 637 with major only. Coverage is `0.75 D + 0.25 √M`, `D`, and `√M` respectively. A tier is missing only if the doctor has no way to obtain it. Of the remaining patients, 494 use supportive coverage, 1,851 use image reports and 149 retain the diagnosis grade. To check the coverage routes across all three splits after setup, run `python "$GRPO_HOME/tools/audit_evidence_coverage.py" /workspace/TrustMed-RL/data/rl`.
 
 ## Prepare and run
 
@@ -47,3 +47,5 @@ bash "$GRPO_HOME/anchor_ablation.sh"
 The matrix uses 4 GPUs, seed-2 SFT, master seed `20260815`, learning rate `1e-6`, and 16 tasks with 9 rollouts per task. The simulated patient uses `gpt-6-luna`. The workup menu contains 82 test categories and 21 physical-examination categories, with up to three categories per action. [Matched launch configuration](ICLR_Submission/GiGPO_v2/anchor_ablation.sh)
 
 All four arms use self-adaptive prompts during training and validation. Check that each arm prints `environment=gigpo_v2_adaptive`. After two consecutive workup orders return only `Tool unavailable.` and no images, the next workup prompt reminds the doctor to review the information collected so far. The three-category limit stays the same. New matrix runs use the prefix `gigpo_v2_anchor_2x2_adaptive_`.
+
+Each arm sets `DX_ADV_SCALE=1.2` for eligible positive episode advantages on full-credit diagnoses. The step-advantage weight stays at `STEP_ADV_W=1.0`. The scale is applied after normalization and leaves the terminal reward unchanged.

@@ -35,14 +35,15 @@
 | 病例中可取得的证据 | 覆盖率 C |
 | --- | --- |
 | Defining 和 major 都有 | 0.75 × D + 0.25 × √M |
-| 只有 defining 或只有 major | D 或 √M |
+| 只有 defining | D，权重为 1 |
+| 只有 major | √M，权重为 1 |
 | 两者都没有，有 supportive | 已获得的 supportive 条数 / 可取得的 supportive 条数 |
 | 三类都没有，有图像报告覆盖指标 | 按原 TrustMed 规则，专科已解读或随检查内联给出的书面报告数 / 应解读的图像记录数，上限为 1 |
 | 四项均不可衡量 | 保留基础分 S，覆盖率记录为空 |
 
 D 和 M 分别是已获得的 defining、major 证据占该类可取得证据的比例。只漏取证据不会触发下一级。计分范围包括 `5_Etiology_Dx` 内所有子阶段；只在其后出现的 finding 从分子和分母中一起剔除。同一 finding 有多个来源时，取得任一合格来源记一次。证据标注仅供评分使用。
 
-按时间线核对可取得的证据后，训练集 4,529 人中，2,035 人使用 defining/major，494 人使用 supportive，1,851 人使用图像报告，149 人保留基础分。两套验证集分别为 115/7 和 280/35 人使用 defining/major 或图像报告。验证标注只包含 defining 和 major。
+按时间线核对可取得的证据后，训练集 4,529 人中，1,329 人同时有 defining 和 major，69 人只有 defining，637 人只有 major，494 人使用 supportive，1,851 人使用图像报告，149 人保留基础分。两套验证集分别为 115/7 和 280/35 人使用 defining/major 或图像报告。验证标注只包含 defining 和 major。
 
 新课程只采样诊断和知识不足弃答两类任务，目标比例为 85% 和 15%，按每个训练块取整。P1–P4 逐步提高问诊、检查和检索上限。医生从病史进入 workup，需要时进入 conclude；收到图像后可以直接请求专科解读。已有 v6 运行按保存的版本、证据库和课程续跑。
 
@@ -78,7 +79,7 @@ PROMPT_MODE=fixed SEED_IDX=2 bash "$PROJECT/GiGPO_v2/train.sh"
 
 ## History 与 workup 的四组消融
 
-四组都训练 GiGPO。两个问诊粒度分别与两个 workup 版本配对。`anchor_ablation.sh` 为四组统一设置 `PROMPT_MODE=adaptive`。四组共用初始 SFT checkpoint、患者池、C1 采样日程、检查菜单与回合预算。沿用同一结论阶段 anchor、v7 奖励、`ρ=0.10`、`DX_ADV_SCALE=2.0` 和步骤权重 1。
+四组都训练 GiGPO。两个问诊粒度分别与两个 workup 版本配对。`anchor_ablation.sh` 为四组统一设置 `PROMPT_MODE=adaptive`。四组共用初始 SFT checkpoint、患者池、C1 采样日程、检查菜单与回合预算。沿用同一结论阶段 anchor 和 v7 奖励，`ρ=0.10`。符合诊断加权条件的正向 episode advantage 在归一化后乘以 `DX_ADV_SCALE=1.2`，步骤优势权重为 `STEP_ADV_W=1.0`。
 
 | 组 | `HISTORY_ARM` | `WORKUP_ANCHOR` |
 | --- | --- | --- |
@@ -116,7 +117,7 @@ SEED_IDX=2 NGPU=4 bash "$PROJECT/GiGPO_v2/anchor_ablation.sh"
 
 原训练的运行记录为 `SEED_IDX=2`，对应代码版本为 `b1114ebddd6afbaf468f9640daf582ca276e13f8`。该版启动器传入 `env.seed=20260815` 和 `+curriculum.seed=20260815`。本矩阵固定使用相同映射，启动时打印 `MASTER_SEED`，每组在 `launch_knobs.json` 中记录实际数值。[种子映射](launch/seed.sh)
 
-`--check` 应为四组分别打印 `environment=gigpo_v2_adaptive`。`RUN_DIR` 是输出父目录，默认 `/workspace/runs`。新运行的子目录以 `gigpo_v2_anchor_2x2_adaptive_` 开头，后接 workup、history 和 seed。续跑单组时，用 `train.sh` 指定该组的 checkpoint，沿用保存的提示模式。
+`--check` 应为四组分别打印 `environment=gigpo_v2_adaptive`、`DX_ADV_SCALE=1.2` 和 `STEP_ADV_W=1.0`。`RUN_DIR` 是输出父目录，默认 `/workspace/runs`。新运行的子目录以 `gigpo_v2_anchor_2x2_adaptive_` 开头，后接 workup、history 和 seed。续跑单组时，用 `train.sh` 指定该组的 checkpoint，沿用保存的提示模式。
 
 对同一 seed、同一批留出患者，B−A 和 D−C 分别给出两种 workup 下放宽 history 的收益。C−A 和 D−B 给出两种 history 下更换 workup 的收益。用 (D−C)−(B−A) 衡量两者的交互。预先固定主要终点为可诊断患者的最终诊断准确率，同时记录开场后新增 defining 证据、进入 workup 的比例与首个行动、每次正确诊断对应的已返回检查数。检查按同一患者已开单且实际返回的不同结果 ID 计。按种子报告配对差，确认时在同一批留出患者上按来源文章聚类计算区间。
 

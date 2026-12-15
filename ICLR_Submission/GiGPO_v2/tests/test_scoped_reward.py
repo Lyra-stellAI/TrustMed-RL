@@ -45,6 +45,8 @@ def test_stage_five_is_inclusive_and_alternative_sources_are_pruned():
 
 @pytest.mark.parametrize("counts,metrics,source,expected", [
     ((1, 0, 4, 1, 2, 2), {"records_expected": 1, "reports_released": 1}, "defining_major", .125),
+    ((0, 0, 4, 1, 2, 2), {"records_expected": 1, "reports_released": 1}, "defining_major", .5),
+    ((0, 0, 4, 4, 0, 0), {}, "defining_major", 1),
     ((0, 0, 4, 0, 2, 2), {"records_expected": 1, "reports_released": 1}, "defining_major", 0),
     ((1, 1, 0, 0, 0, 0), {}, "defining_major", 1),
     ((0, 0, 0, 0, 4, 1), {"records_expected": 1, "reports_released": 1}, "supportive", .25),

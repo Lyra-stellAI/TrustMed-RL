@@ -14,7 +14,7 @@ if [[ -n "${RESUME_FROM:-}" ]]; then
   exit 2
 fi
 
-export PATIENT_MODEL=gpt-6-luna PROMPT_MODE=adaptive DX_ADV_SCALE=2.0 LR=1e-6 GAMMA=0.99 STEP_ADV_W=1.0
+export PATIENT_MODEL=gpt-6-luna PROMPT_MODE=adaptive DX_ADV_SCALE=1.2 LR=1e-6 GAMMA=0.99 STEP_ADV_W=1.0
 export GIGPO_MODE=mean_std_norm GIGPO_STD_FLOOR=0.125 FILTER_GROUPS=False
 export BATCH_TASKS=16 GROUP_N=9 TOTAL_STEPS=256 TEST_FREQ=32 SAVE_FREQ=32 PLATEAU_FROM=256
 export GIGPO_V2_SCHEDULE_SUFFIX=_C1_sampler_off
@@ -24,7 +24,7 @@ prefix="${RUN_TAG:-gigpo_v2_anchor_2x2_${PROMPT_MODE}}"
 for workup in v8 v9; do
   for history in exact_only overlap_2_of_3; do
     tag="${prefix}_${workup}_${history}_seed${SEED_IDX}"
-    echo "WORKUP_ANCHOR=$workup HISTORY_ARM=$history PROMPT_MODE=$PROMPT_MODE SEED_IDX=$SEED_IDX MASTER_SEED=$MASTER_SEED NGPU=$NGPU SFT_CKPT=$SFT_CKPT RUN_DIR=$root/$tag"
+    echo "WORKUP_ANCHOR=$workup HISTORY_ARM=$history PROMPT_MODE=$PROMPT_MODE DX_ADV_SCALE=$DX_ADV_SCALE STEP_ADV_W=$STEP_ADV_W SEED_IDX=$SEED_IDX MASTER_SEED=$MASTER_SEED NGPU=$NGPU SFT_CKPT=$SFT_CKPT RUN_DIR=$root/$tag"
     WORKUP_ANCHOR="$workup" HISTORY_ARM="$history" RUN_TAG="$tag" RUN_DIR="$root/$tag" \
       bash "$here/train.sh" "$@"
   done
