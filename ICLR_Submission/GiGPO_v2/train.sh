@@ -34,12 +34,14 @@ if [[ -n "${PROMPT_MODE:-}" && "$PROMPT_MODE" != fixed && "$PROMPT_MODE" != adap
   echo "PROMPT_MODE must be fixed or adaptive" >&2
   exit 2
 fi
-default_tag="gigpo_v2_${PROMPT_MODE:-fixed}${arm_suffix}_seed${SEED_IDX}"
+# Leave PROMPT_MODE unset on resume so case_environment.sh can inherit the saved mode.
+fresh_prompt_mode="${PROMPT_MODE:-adaptive}"
+default_tag="gigpo_v2_${fresh_prompt_mode}${arm_suffix}_seed${SEED_IDX}"
 if [[ -z "${RUN_DIR:-}" && ( -n "${RUN_TAG:-}" || -z "${RESUME_FROM:-}" ) ]]; then
   export RUN_DIR="/workspace/runs/${RUN_TAG:-$default_tag}"
 fi
 if [[ -n "${PROMPT_MODE:-}" || ( -z "${RESUME_FROM:-}" && ! -f "${RUN_DIR:-}/launch_knobs.json" ) ]]; then
-  export CASE_ENVIRONMENT="gigpo_v2_${PROMPT_MODE:-fixed}"
+  export CASE_ENVIRONMENT="gigpo_v2_${fresh_prompt_mode}"
 fi
 [[ -z "${TRAIN_CONFIG:-}" ]] || source "$TRAIN_CONFIG"
 source "$GRPO_HOME/launch/case_environment.sh"

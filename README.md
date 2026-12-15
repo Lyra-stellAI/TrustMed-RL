@@ -45,3 +45,5 @@ bash "$GRPO_HOME/anchor_ablation.sh"
 ```
 
 The matrix uses 4 GPUs, seed-2 SFT, master seed `20260815`, learning rate `1e-6`, and 16 tasks with 9 rollouts per task. The simulated patient uses `gpt-6-luna`. The workup menu contains 82 test categories and 21 physical-examination categories, with up to three categories per action. [Matched launch configuration](ICLR_Submission/GiGPO_v2/anchor_ablation.sh)
+
+All four arms use self-adaptive prompts during training and validation. Check that each arm prints `environment=gigpo_v2_adaptive`. After two consecutive workup orders return only `Tool unavailable.` and no images, the next workup prompt reminds the doctor to review the information collected so far. The three-category limit stays the same. New matrix runs use the prefix `gigpo_v2_anchor_2x2_adaptive_`.

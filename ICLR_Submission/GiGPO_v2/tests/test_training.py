@@ -197,9 +197,10 @@ def test_workup_category_limit(readers, use_requested_orders, monkeypatch, tmp_p
 def test_history_study_exposes_pre_action_observations(readers, tmp_path, workup, history):
     from history_anchor_ablation import PREFIX
 
-    sess = a4.session(readers["gigpo_v2_fixed"], tmp_path)
+    sess = a4.session(readers["gigpo_v2_adaptive"], tmp_path)
     sess.cfg = replace(sess.cfg, anchor_mode=f"{workup}_history_{history}")
     _, info = play(sess, ["ask: When did it start?", "begin_workup", "final_diagnosis: Angiosarcoma"])
+    assert info["record"]["budgets"]["prompt_mode"] == "adaptive"
     first, second, first_workup = info["record"]["turns"]
     ids = sorted(f["fact_id"] for f in info["record"]["deck_final"]["known_facts"])
     for t, budget in ((first, 4), (second, 3)):
@@ -450,7 +451,8 @@ def test_standalone_and_batch_patients_use_luna(tmp_path):
 
 
 @pytest.mark.parametrize("is_train", (True, False), ids=("train", "validation"))
-def test_worker_delivers_image_directly_to_specialist(readers, monkeypatch, tmp_path, is_train):
+@pytest.mark.parametrize("mode", ("adaptive", "fixed"))
+def test_worker_delivers_image_directly_to_specialist(readers, monkeypatch, tmp_path, is_train, mode):
     import httpx
 
     sys.path.insert(0, str(a4.CORE / "verl_integration"))
@@ -472,7 +474,7 @@ def test_worker_delivers_image_directly_to_specialist(readers, monkeypatch, tmp_
                   n_history=0, n_workup=0, seconds=0.0)
     monkeypatch.setattr(readers["testset_a4"].harness.CHOOSER, "choose", lambda *a, **kw: chosen)
     monkeypatch.setenv("INTEGRITY_CHECK", "0")
-    ec = SimpleNamespace(case_environment="gigpo_v2_fixed", a4_home=a4.HOME, a4_catalog=a4.DATA / "catalog.json",
+    ec = SimpleNamespace(case_environment=f"gigpo_v2_{mode}", a4_home=a4.HOME, a4_catalog=a4.DATA / "catalog.json",
                          profiles=a4.DATA / "profiles.jsonl", out_dir=tmp_path, records_out=tmp_path / "slim.jsonl",
                          required_test_rubrics=a4.DATA / "key_evidence_v7.jsonl", judge="strict",
                          integrity_check=False, local_penalty="1", images_dir=a4.SOURCE / "media",
@@ -496,6 +498,8 @@ def test_worker_delivers_image_directly_to_specialist(readers, monkeypatch, tmp_
         assert infos[0]["unavailable_order_penalty"] == pytest.approx(-.0001)
         env.step([a4.action("final_diagnosis: Angiosarcoma")])
         rec = json.loads(env.records_full.read_text(encoding="utf-8"))
+        assert rec["budgets"]["prompt_mode"] == mode
+        assert rec["budgets"]["reminder_after"] == (2 if mode == "adaptive" else None)
         assert rec["models"]["patient"] == "gpt-6-luna"
         assert len(requests) >= 2
         for path, body in requests:
@@ -504,7 +508,7 @@ def test_worker_delivers_image_directly_to_specialist(readers, monkeypatch, tmp_
             assert body["text"]["format"] == {"type": "json_object"} and body["store"] is False
         opening_ids = {f["fact_id"] for f in rec["deck_final"]["known_facts"] if f["section"] == "Demographics"}
         opening_ids.update(rec["opening"]["used_fact_ids"])
-        expected_anchor = readers["gigpo_v2_fixed"].core.history_fact_anchor(opening_ids)
+        expected_anchor = readers[ec.case_environment].core.history_fact_anchor(opening_ids)
         assert first_info[0]["anchor_obs"] == rec["turns"][0]["anchor"] == expected_anchor
         order, consult = rec["turns"][2:4]
         edited = rec["turns"][4]

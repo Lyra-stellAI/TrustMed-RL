@@ -1,6 +1,6 @@
 # GiGPO 2.0 训练
 
-主实验默认使用固定提示。医生每回合都能看到已经取得的病史、检查结果、待解读图像和剩余预算。连续空查不会改变操作指令。这样可以检验策略自己如何处理信息不足，避免把环境额外给出的提醒当成诊断能力。
+四组 anchor 消融的训练和验证均使用自适应提示。医生每回合都能看到已经取得的病史、检查结果、待解读图像和剩余预算。连续两轮检查或查体都只返回 `Tool unavailable.` 时，下一轮 workup 会提醒医生回顾已有信息。每次仍可选择最多 3 类。
 
 ## 医生实际看到的内容
 
@@ -19,12 +19,12 @@
 
 新训练使用 `gpt-6-luna` 扮演模拟患者，提供开场陈述并回答病史问题。问诊阶段可以询问病史、结束问诊，或在当时的菜单允许时直接给出诊断。进入 workup 后，每回合可从 A4 的 82 类检查中选最多 3 类，或从 21 类查体中选最多 3 类。图像返回后可直接请求对应专科解读。唯一的弃答选项是 `abstention: out_of_knowledge`。病例没有图像交换和 integrity check 回合，奖励表没有 mismatch 项。
 
-## 固定提示和自适应对照
+## 自适应提示和固定提示对照
 
 | `PROMPT_MODE` | Workup 提示 |
 | --- | --- |
-| `fixed`（默认） | 每回合使用相同的指令模板。 |
-| `adaptive` | 当紧邻的前两个 workup 决策都是已执行的检查或查体，且所有项目都只返回空回执，下一次 workup 提示额外显示一句 `Review the information obtained so far before choosing your next action.` 连续空查期间继续显示。任何其他 workup 决策都会中断计数。 |
+| `adaptive`（默认） | 连续两轮已执行的检查或查体都只返回 `Tool unavailable.` 且没有图像时，下一轮 workup 额外显示 `Review the information obtained so far before choosing your next action.` 连续空查期间继续显示。收到部分结果、图像、病程更新或执行其他 workup 操作都会中断计数。 |
+| `fixed`（单组对照） | 每回合使用相同的指令模板。 |
 
 两组共享菜单、病例、奖励、选定的 anchor 和预算。提醒只读取医生已经看见的订单和回执。A4 选单模型也接收相同的中性回执。验证继承训练模式。运行记录保存实际提示、模型原始动作、工具执行动作、图像和提示版本，供 GiGPO 重放。
 
@@ -68,17 +68,17 @@ bash "$PROJECT/GiGPO_v2/train.sh" --check
 bash "$PROJECT/GiGPO_v2/train.sh"
 ```
 
-自适应对照使用同一份初始权重和同一 seed，默认写入独立的运行目录。
+单独运行固定提示对照时，使用同一份初始权重和同一 seed，默认写入独立的运行目录。
 
 ```bash
-PROMPT_MODE=adaptive SEED_IDX=2 bash "$PROJECT/GiGPO_v2/train.sh"
+PROMPT_MODE=fixed SEED_IDX=2 bash "$PROJECT/GiGPO_v2/train.sh"
 ```
 
 `--check` 会校验病例、两套验证池、检查菜单、A4 模型、证据评分文件和图像资源。已有 checkpoint 的评估和续跑会核对运行时记录的环境、提示模式和代码摘要。医生队列及奖励的 CPU 回放测试见 [test_training.py](tests/test_training.py)。
 
 ## History 与 workup 的四组消融
 
-四组都训练 GiGPO。两个问诊粒度分别与两个 workup 版本配对。每个 seed 下四组共用初始 SFT checkpoint、患者池、C1 采样日程、固定提示、检查菜单与回合预算。沿用同一结论阶段 anchor、v7 奖励、`ρ=0.10`、`DX_ADV_SCALE=2.0` 和步骤权重 1。
+四组都训练 GiGPO。两个问诊粒度分别与两个 workup 版本配对。`anchor_ablation.sh` 为四组统一设置 `PROMPT_MODE=adaptive`。四组共用初始 SFT checkpoint、患者池、C1 采样日程、检查菜单与回合预算。沿用同一结论阶段 anchor、v7 奖励、`ρ=0.10`、`DX_ADV_SCALE=2.0` 和步骤权重 1。
 
 | 组 | `HISTORY_ARM` | `WORKUP_ANCHOR` |
 | --- | --- | --- |
@@ -116,7 +116,7 @@ SEED_IDX=2 NGPU=4 bash "$PROJECT/GiGPO_v2/anchor_ablation.sh"
 
 原训练的运行记录为 `SEED_IDX=2`，对应代码版本为 `b1114ebddd6afbaf468f9640daf582ca276e13f8`。该版启动器传入 `env.seed=20260815` 和 `+curriculum.seed=20260815`。本矩阵固定使用相同映射，启动时打印 `MASTER_SEED`，每组在 `launch_knobs.json` 中记录实际数值。[种子映射](launch/seed.sh)
 
-`RUN_DIR` 是输出父目录，默认 `/workspace/runs`。每组按 workup、history 和 seed 写入独立子目录。整套命令从新的运行目录起步。中断后续跑单组时，用 `train.sh` 指定该组的配置和 checkpoint。
+`--check` 应为四组分别打印 `environment=gigpo_v2_adaptive`。`RUN_DIR` 是输出父目录，默认 `/workspace/runs`。新运行的子目录以 `gigpo_v2_anchor_2x2_adaptive_` 开头，后接 workup、history 和 seed。续跑单组时，用 `train.sh` 指定该组的 checkpoint，沿用保存的提示模式。
 
 对同一 seed、同一批留出患者，B−A 和 D−C 分别给出两种 workup 下放宽 history 的收益。C−A 和 D−B 给出两种 history 下更换 workup 的收益。用 (D−C)−(B−A) 衡量两者的交互。预先固定主要终点为可诊断患者的最终诊断准确率，同时记录开场后新增 defining 证据、进入 workup 的比例与首个行动、每次正确诊断对应的已返回检查数。检查按同一患者已开单且实际返回的不同结果 ID 计。按种子报告配对差，确认时在同一批留出患者上按来源文章聚类计算区间。
 
